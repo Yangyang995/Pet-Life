@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.life.back.module.shop.mapper.SkuAuditMapper">
+
+    <!--
+    获取审批sku列表
+    -->
+    <select id="getSkuAuditList" resultType="com.petlife.life.back.module.shop.domain.vo.SkuAuditListVO">
+        SELECT
+        sa.id,
+        sa.sku_id as skuId,
+        sa.audit_result as auditResult,
+        sa.auditor_id as auditorId,
+        sa.auditor_name as auditorName,
+        sa.audit_reason as auditReason,
+        sa.audit_time as auditTime,
+        sa.product_id as productId,
+        sa.sku_sn as skuSn,
+        sa.spec_json,
+        sa.spec_text as specText,
+        sa.price,
+        sa.market_price as marketPrice,
+        sa.cost_price as costPrice,
+        sa.stock,
+        sa.image_url as imageUrl,
+        sa.weight,
+        sa.volume,
+        sa.create_time as createTime,
+        sa.update_time as updateTime,
+        sa.audit_type as auditType
+        FROM t_shop_sku_audit sa
+        <where>
+        <if test="skuAuditListForm.id != null">
+            AND sa.id = #{skuAuditListForm.id}
+        </if>
+        <if test="skuAuditListForm.skuSn != null and skuAuditListForm.skuSn != ''">
+            AND sa.sku_sn LIKE CONCAT('%', #{skuAuditListForm.skuSn}, '%')
+        </if>
+        <if test="skuAuditListForm.auditType != null">
+            AND sa.audit_type = #{skuAuditListForm.auditType}
+        </if>
+            AND sa.is_deleted = 0
+        </where>
+        ORDER BY sa.create_time DESC
+    </select>
+
+</mapper>

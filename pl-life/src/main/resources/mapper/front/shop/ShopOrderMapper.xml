@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.life.front.module.shop.module_order.mapper.ShopOrderMapper">
+
+
+    <!--
+     获取订单列表
+    -->
+    <select id="getOrderList"
+            resultType="com.petlife.life.front.module.shop.module_order.domain.vo.OrderListVO">
+            select
+               o.id,
+               o.order_sn,
+               o.user_id,
+               u.username,
+        o.order_status as orderStatus,
+        o.pay_status as payStatus,
+        o.expire_time as expireTime,
+               s.shop_name as shopName,
+               oi.product_name as productName,
+               oi.quantity,
+        oi.sku_id,
+        oi.spec_text,
+        oi.product_pic as productMainImg,
+        p.warranty_tip as warrantyInfo,
+        o.address_id,
+        o.total_amount,
+        o.pay_amount
+
+        from t_shop_order o
+        join t_shop_order_item oi on o.id = oi.order_id
+        join t_shop_product p on oi.product_id = p.id
+        join t_shop s on p.shop_id = s.id
+        join user u on o.user_id = u.id
+
+        and o.is_deleted = 0 and o.user_id = #{userId}
+        <where>
+            <if test="orderListForm.orderSn != null and orderListForm.orderSn != ''">
+                AND o.order_sn LIKE CONCAT('%', #{orderSn}, '%')
+            </if>
+            <if test="orderListForm.productName != null and orderListForm.productName != ''">
+                AND oi.product_name LIKE CONCAT('%', #{productName}, '%')
+            </if>
+            <if test="orderListForm.deliverySn != null and orderListForm.deliverySn != ''">
+                AND o.delivery_sn LIKE CONCAT('%', #{deliverySn}, '%')
+            </if>
+            <if test="orderListForm.listStatus != 0">
+                <choose>
+                    <when test="orderListForm.listStatus == 1">
+                        AND o.order_status = 0 AND o.pay_status = 0
+                    </when>
+                    <when test="orderListForm.listStatus == 2">
+                        AND o.order_status = 1
+                    </when>
+                    <when test="orderListForm.listStatus == 3">
+                        AND o.order_status = 2
+                    </when>
+                    <when test="orderListForm.listStatus == 4">
+                        AND o.order_status IN (6, 7)
+                    </when>
+                </choose>
+            </if>
+        </where>
+        order by o.create_time desc
+    </select>
+
+    <!--
+     获取订单详情(用户端)
+    -->
+    <select id="getOrderDetail"
+            resultType="com.petlife.life.front.module.shop.module_order.domain.vo.ShopOrderVO">
+        SELECT
+        o.id AS id,
+        o.order_sn AS orderSn,
+        o.user_id AS userId,
+        u.username AS username,
+        o.order_status AS orderStatus,
+        o.pay_status AS payStatus,
+        o.expire_time AS expireTime,
+        o.address_id AS addressId,
+        o.total_amount AS totalAmount,
+        o.pay_amount AS payAmount,
+        o.freight_amount AS freightAmount,
+        o.discount_amount AS discountAmount,
+        o.pay_type AS payType,
+        o.pay_time AS payTime,
+        o.delivery_company AS deliveryCompany,
+        o.delivery_sn AS deliverySn,
+        o.delivery_time AS deliveryTime,
+        o.receive_time AS receiveTime,
+        o.comment_time AS commentTime,
+        o.create_time AS createTime,
+        o.order_remark AS orderRemark,
+        oi.product_id AS productId,
+        oi.product_name AS productName,
+        oi.product_pic AS productPic,
+        oi.sku_id AS skuId,
+        oi.spec_text AS specText,
+        oi.price AS price,
+        oi.quantity AS quantity,
+        p.shop_id AS shopId,
+        s.shop_name as shopName,
+        oi.comment_status AS commentStatus
+
+        FROM t_shop_order o
+        JOIN t_shop_order_item oi ON o.id = oi.order_id
+        JOIN t_shop_product p ON oi.product_id = p.id
+        JOIN t_shop s ON p.shop_id = s.id
+        join user u on o.user_id = u.id
+
+        WHERE o.order_sn = #{orderSn}
+        AND o.user_id = #{userId}
+        and o.is_deleted = 0
+        limit 1
+
+    </select>
+
+    <!--
+     获取店铺订单列表
+    -->
+    <select id="getShopOrderList"
+            resultType="com.petlife.life.front.module.shop.module_order.domain.vo.ShopOrderVO">
+        SELECT
+        o.id AS id,
+        o.order_sn AS orderSn,
+        o.user_id AS userId,
+        u.username AS username,
+        o.order_status AS orderStatus,
+        o.pay_status AS payStatus,
+        o.expire_time AS expireTime,
+        o.address_id AS addressId,
+        o.total_amount AS totalAmount,
+        o.pay_amount AS payAmount,
+        o.freight_amount AS freightAmount,
+        o.discount_amount AS discountAmount,
+        o.pay_type AS payType,
+        o.pay_time AS payTime,
+        o.delivery_company AS deliveryCompany,
+        o.delivery_sn AS deliverySn,
+        o.delivery_time AS deliveryTime,
+        o.receive_time AS receiveTime,
+        o.comment_time AS commentTime,
+        o.create_time AS createTime,
+        o.order_remark AS orderRemark,
+        o.shop_note AS shopNote,
+        oi.product_id AS productId,
+        oi.product_name AS productName,
+        oi.product_pic AS productPic,
+        oi.sku_id AS skuId,
+        oi.spec_text AS specText,
+        oi.price AS price,
+        oi.quantity AS quantity,
+        p.shop_id AS shopId,
+        s.shop_name as shopName,
+        oi.comment_status AS commentStatus
+
+        FROM t_shop_order o
+        JOIN t_shop_order_item oi ON o.id = oi.order_id
+        JOIN t_shop_product p ON oi.product_id = p.id
+        JOIN t_shop s ON p.shop_id = s.id
+        join user u on o.user_id = u.id
+
+        <where>
+            <if test="orderListForm.orderSn != null and orderListForm.orderSn != ''">
+                AND o.order_sn LIKE CONCAT('%', #{orderListForm.orderSn}, '%')
+            </if>
+            <if test="orderListForm.buyerName != null and orderListForm.buyerName != ''">
+                AND u.username LIKE CONCAT('%', #{orderListForm.buyerName}, '%')
+            </if>
+            <if test="orderListForm.productName != null and orderListForm.productName != ''">
+                AND oi.product_name LIKE CONCAT('%', #{orderListForm.productName}, '%')
+            </if>
+            <if test="orderListForm.deliveryCompany != null and orderListForm.deliveryCompany != ''">
+                AND o.delivery_company LIKE CONCAT('%', #{orderListForm.deliveryCompany}, '%')
+            </if>
+            <if test="orderListForm.listStatus != 0">
+                <choose>
+                    <when test="orderListForm.listStatus == 1">
+                        AND o.order_status = 1 AND o.pay_status = 1
+                    </when>
+                    <when test="orderListForm.listStatus == 2">
+                        AND o.order_status = 2
+                    </when>
+                    <when test="orderListForm.listStatus == 3">
+                        AND o.order_status = 3
+                    </when>
+                    <when test="orderListForm.listStatus == 4">
+                        AND o.order_status IN (6, 7)
+                    </when>
+                </choose>
+            </if>
+        </where>
+        and p.shop_id = #{shopId}
+        and o.is_deleted = 0
+        order by o.create_time desc
+    </select>
+
+
+</mapper>

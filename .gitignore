@@ -1,0 +1,96 @@
+# 操作系统相关文件
+.DS_Store
+Thumbs.db
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+
+# IDE相关文件
+## IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+out/
+.idea_modules/
+
+## Eclipse
+.classpath
+.project
+.settings/
+.metadata/
+*.tmp
+*.temp
+*.cache
+
+## VS Code
+.vscode/
+*.code-workspace
+
+## NetBeans
+nbproject/
+nbbuild/
+dist/
+
+# Maven构建文件
+target/
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# Maven本地仓库缓存
+/.m2/
+
+# Java编译文件
+*.class
+*.log
+
+# 敏感配置文件
+application-dev.yml
+application-prod.yml
+application-test.yml
+*.p12
+*.keystore
+*.jks
+
+# 日志文件
+*.log
+logs/
+log/
+
+# 构建和运行时文件
+*.pid
+*.seed
+*.pid.lock
+
+# 测试覆盖率相关文件
+coverage/
+*.lcov
+.nyc_output/
+
+# 临时文件
+*.swp
+*.swo
+*~
+
+# 打包文件
+*.tgz
+*.tar
+
+# 其他
+.flattened-pom.xml
+
+sql/
+scripts/
+doc/
+
+# Lombok配置文件
+lombok.config
+
+# 阿里云相关配置
+.yml/

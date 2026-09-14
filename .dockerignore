@@ -1,0 +1,8 @@
+# 后端项目示例
+.git
+.idea
+target/*.xml
+target/*.txt
+# 前端项目示例
+node_modules
+.env.local

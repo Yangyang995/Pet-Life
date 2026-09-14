@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.life.front.module.shop.module_comment.mapper.ProductMessageMapper">
+
+
+    <!--
+     分页获取评论列表
+    -->
+    <select id="getMessageList"
+            resultType="com.petlife.life.front.module.shop.module_comment.domain.vo.UserMessageListVO">
+        SELECT
+        m.id,
+        m.product_id AS productId,
+        m.user_id AS userId,
+        m.user_nickname AS userNickname,
+        m.user_avatar AS userAvatar,
+        m.content,
+        m.image_urls AS imageUrls,
+        m.like_count AS likeCount,
+        m.reply_count AS replyCount,
+        m.create_time AS createTime
+        FROM t_shop_product_message m
+        <where>
+            <!-- 基础条件：只查询正常状态、未删除的留言 -->
+            m.status = 1
+            AND m.is_deleted = 0
+            <!-- 商品 ID 过滤 -->
+            AND m.product_id = #{userMessageListForm.productId}
+            <!-- 排序方式 -->
+            <choose>
+                <when test="userMessageListForm.sortType == 1">
+                    <!-- 按时间倒序（最新） -->
+                    ORDER BY m.create_time DESC
+                </when>
+                <otherwise>
+                    <!-- 默认综合排序：置顶优先 + 点赞数 + 回复数 + 时间倒序 -->
+                    ORDER BY m.is_top DESC, m.like_count DESC, m.reply_count DESC, m.create_time DESC
+                </otherwise>
+            </choose>
+        </where>
+    </select>
+
+
+    <!--
+    分页获取回复列表
+    -->
+    <select id="getReplyListByMessageId"
+            resultType="com.petlife.life.front.module.shop.module_comment.domain.vo.UserMessageReplyVO">
+                  SELECT
+                  r.id,
+                  r.message_id AS messageId,
+                  r.parent_id AS parentId,
+                  r.from_name AS fromName,
+                  r.from_uid AS fromUid,
+                  r.from_avatar AS fromAvatar,
+                  r.to_uid AS toUid,
+                  r.content,
+                  r.create_time AS replyTime,
+                  r.like_count AS likeCount
+                  FROM t_shop_product_message_reply r
+                  <where>
+                      r.message_id = #{messageId}
+                      AND r.status = 1
+                      AND r.is_deleted = 0
+                  </where>
+                  ORDER BY r.like_count DESC,r.create_time ASC
+    </select>
+
+
+</mapper>

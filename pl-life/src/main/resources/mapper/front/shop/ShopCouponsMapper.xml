@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.life.front.module.shop.module_market.mapper.ShopCouponsMapper">
+
+<!--
+    获取某一商品适用的优惠券列表
+-->
+    <sql id="couponsVO_columns">
+        tsc.id,
+        tsc.coupon_name,
+        tsc.coupon_type,
+        tsc.discount_type,
+        tsc.discount,
+        tsc.min_amount,
+        tsc.used_to_shop,
+        s.shop_name as usedToShopName,
+        tsc.description,
+        tsc.used_to_product_type,
+        tc.name as usedToProductTypeName,
+        tsc.start_time,
+        tsc.end_time
+    </sql>
+
+    <select id="getCouponsList" resultType="com.petlife.life.front.module.shop.module_market.domain.vo.UserCouponVO">
+        select
+        <include refid="couponsVO_columns"/>
+        from t_shop_coupons tsc
+        LEFT JOIN t_shop s ON tsc.used_to_shop = s.id
+        left join t_shop_product tp on tsc.used_to_product_type = tp.id
+        left join t_shop_type tc on tc.id = tp.type_id
+
+        where tsc.status = 1 and tsc.is_deleted = 0
+        and tsc.used_to_shop = #{shopId} and tsc.used_to_product_type in (#{childTypeId}, #{parentTypeId})
+    </select>
+    <!--
+    join user_coupons uc on tsc.id = uc.coupons_id and uc.user_id = #{userId} and uc.status = 0
+    -->
+
+
+    <!--
+    获取优惠券列表（商户端）
+    -->
+    <select id="getCouponListByShop"
+            resultType="com.petlife.life.front.module.shop.module_market.domain.vo.ShopCouponVO">
+        SELECT
+        c.id,
+        c.coupon_sn AS couponSn,
+        c.coupon_name AS couponName,
+        c.discount_type AS discountType,
+        c.discount,
+        c.min_amount AS minAmount,
+        c.used_to_shop AS usedToShop,
+        s.shop_name AS usedToShopName,
+        c.per_limit AS perLimit,
+        c.total_count AS totalCount,
+        c.used_count AS usedCount,
+        c.receive_count AS receiveCount,
+        c.description,
+        c.start_time AS startTime,
+        c.end_time AS endTime,
+        c.valid_days AS validDays,
+        c.used_to_product_type AS usedToProductType,
+        tc.name AS usedToProductTypeName,
+        c.status,
+        c.create_time AS createTime,
+        c.update_time AS updateTime
+        FROM t_shop_coupons c
+        LEFT JOIN t_shop s ON c.used_to_shop = s.id
+        left join t_shop_product tp on c.used_to_product_type = tp.id
+        left join t_shop_type tc on tc.id = tp.type_id
+        <where>
+            c.used_to_shop = #{shopId}
+            AND c.is_deleted = 0
+
+            <!-- 优惠券编号模糊查询 -->
+            <if test="form.couponSn != null and form.couponSn != ''">
+                AND c.coupon_sn LIKE CONCAT('%', #{form.couponSn}, '%')
+            </if>
+
+            <!-- 优惠券名称模糊查询 -->
+            <if test="form.couponName != null and form.couponName != ''">
+                AND c.coupon_name LIKE CONCAT('%', #{form.couponName}, '%')
+            </if>
+
+            <!-- 折扣类型精确查询 -->
+            <if test="form.discountType != null">
+                AND c.discount_type = #{form.discountType.value}
+            </if>
+
+            <!-- 状态精确查询 -->
+            <if test="form.status != null">
+                AND c.status = #{form.status.value}
+            </if>
+        </where>
+        ORDER BY c.create_time DESC
+
+    </select>
+
+    <!--
+    获取优惠券详情（用户端）
+    -->
+    <select id="getUserCouponVOById"
+            resultType="com.petlife.life.front.module.shop.module_market.domain.vo.UserCouponVO">
+
+
+    </select>
+
+    <!--
+     获取优惠券详情（商户端）
+    -->
+    <select id="getShopCouponVOById"
+            resultType="com.petlife.life.front.module.shop.module_market.domain.vo.ShopCouponVO">
+        SELECT
+        c.id,
+        c.coupon_sn AS couponSn,
+        c.coupon_name AS couponName,
+        c.discount_type AS discountType,
+        c.discount,
+        c.min_amount AS minAmount,
+        c.used_to_shop AS usedToShop,
+        s.shop_name AS usedToShopName,
+        c.per_limit AS perLimit,
+        c.total_count AS totalCount,
+        c.used_count AS usedCount,
+        c.receive_count AS receiveCount,
+        c.description,
+        c.start_time AS startTime,
+        c.end_time AS endTime,
+        c.valid_days AS validDays,
+        c.used_to_product_type AS usedToProductType,
+        tc.name AS usedToProductTypeName,
+        c.status,
+        c.create_time AS createTime,
+        c.update_time AS updateTime
+        FROM t_shop_coupons c
+        LEFT JOIN t_shop s ON c.used_to_shop = s.id
+        left join t_shop_product tp on c.used_to_product_type = tp.id
+        left join t_shop_type tc on tc.id = tp.type_id
+
+        WHERE c.id = #{couponId} AND c.is_deleted = 0
+
+    </select>
+
+    <!--
+    获取用户我的优惠券列表(用户端)
+    -->
+    <select id="getMyCouponsByUser"
+            resultType="com.petlife.life.front.module.shop.module_market.domain.vo.UserCouponVO">
+        SELECT
+        suc.id,
+        sc.coupon_name AS couponName,
+        sc.coupon_type AS couponType,
+        sc.discount_type AS discountType,
+        sc.discount,
+        sc.min_amount AS minAmount,
+        sc.used_to_shop AS usedToShop,
+        s.shop_name AS usedToShopName,
+        sc.description,
+        sc.used_to_product_type AS usedToProductType,
+        st.name AS usedToProductTypeName,
+        suc.receive_time AS receiveTime,
+        suc.expire_time AS expireTime
+        FROM t_shop_user_coupons suc
+        INNER JOIN t_shop_coupons sc ON suc.coupon_id = sc.id AND sc.is_deleted = 0
+        LEFT JOIN t_shop s ON sc.used_to_shop = s.id AND s.is_deleted = 0
+        LEFT JOIN t_shop_type st ON sc.used_to_product_type = st.id AND st.is_deleted = 0
+        <where>
+            suc.user_id = #{userId}
+            AND suc.is_deleted = 0
+
+            <!-- 默认只查询未使用的优惠券 -->
+            <if test="form.couponStatus == null">
+                AND suc.status = 0
+            </if>
+
+            <!-- 如果指定了状态，按状态查询 -->
+            <if test="form.couponStatus != null">
+                AND suc.status = #{form.couponStatus.code}
+            </if>
+
+            <!-- 优惠券名称模糊查询 -->
+            <if test="form.couponName != null and form.couponName != ''">
+                AND sc.coupon_name LIKE CONCAT('%', #{form.couponName}, '%')
+            </if>
+
+            <!-- 优惠券类型精确查询 -->
+            <if test="form.couponType != null">
+                AND sc.coupon_type = #{form.couponType.value}
+            </if>
+
+            <!-- 折扣类型精确查询 -->
+            <if test="form.discountType != null">
+                AND sc.discount_type = #{form.discountType.value}
+            </if>
+        </where>
+        <choose>
+            <!-- 按快失效排序（升序） -->
+            <when test="form.sortOrder != null and form.sortOrder == 2">
+                ORDER BY suc.expire_time ASC
+            </when>
+            <!-- 默认按领取时间排序（降序，最先领取的在前） -->
+            <otherwise>
+                ORDER BY suc.receive_time DESC
+            </otherwise>
+        </choose>
+
+
+
+    </select>
+
+</mapper>

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.life.front.module.foster.mapper.FosterProviderMapper">
+
+
+    <select id="getAdminProviderList"
+            resultType="com.petlife.life.front.module.foster.domain.vo.ProviderAdminVO">
+        select
+        fs.id as id,
+        fs.provider_type as providerType,
+        fs.pet_types as petTypes,
+        fs.name,
+        fs.create_time,
+        fs.status as status,
+        u.username as contactName,
+        u.phone as contactPhone
+        from foster_providers fs
+        left join user u on fs.create_by = u.id
+        <where>
+            <if test="query.status!=null">
+                AND fs.status = #{query.status}
+            </if>
+
+            <if test="query.providerType != null and query.providerType != 0">
+                AND fs.provider_type = #{query.providerType}
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (fs.name LIKE CONCAT('%', #{query.keyword}, '%')
+                OR
+                <foreach item="char" collection="query.keyword.toCharArray()" separator=" or ">
+                    u.username LIKE CONCAT('%', #{char}, '%')
+                </foreach>
+                )
+            </if>
+        </where>
+        order by fs.create_time desc
+    </select>
+    <select id="getVOById" resultType="com.petlife.life.front.module.foster.domain.vo.ProviderVO">
+        select
+        fs.id as id,
+        fs.provider_type as providerType,
+        fs.create_by as userId,
+        fs.name,
+        fs.description,
+        fs.province,
+        fs.city,
+        fs.district,
+        fs.detail_address as detailAddress,
+        fs.longitude,
+        fs.latitude,
+        fs.pet_types as petTypes,
+        fs.environment_photos as environmentPhotos,
+        fs.qualification_photos as qualificationPhotos,
+        fs.service_score as serviceScore,
+        fs.environment_score as environmentScore,
+        fs.communication_score as communicationScore,
+        fs.total_score as totalScore,
+        fs.total_orders as totalOrders,
+        fs.status as status,
+        fs.verified_time as verifiedTime,
+        fs.create_time as createTime,
+        fs.update_time as updateTime,
+        u.username as contactName,
+        u.phone as contactPhone
+        from foster_providers fs
+        left join user u on fs.create_by = u.id
+        where fs.id = #{id}
+    </select>
+    <select id="getAuditCard" resultType="com.petlife.life.front.module.foster.domain.vo.FosterAuditCard">
+        SELECT
+        COUNT(CASE WHEN fs.status = 0 THEN 1 END) AS auditCount,
+        COUNT(CASE WHEN fs.status = 1 THEN 1 END) AS stayCount,
+        SUM(fs.total_orders) AS todayOrderCount,
+        fp.name AS popularFosterProvider
+        FROM foster_providers fs
+        LEFT JOIN (
+        SELECT name
+        FROM foster_providers
+        WHERE total_orders = (SELECT MAX(total_orders) FROM foster_providers)
+        LIMIT 1
+        ) fp ON 1=1
+    </select>
+</mapper>

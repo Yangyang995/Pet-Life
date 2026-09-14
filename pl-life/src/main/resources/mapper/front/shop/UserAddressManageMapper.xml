@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.life.front.module.shop.module_order.mapper.UserAddressManageMapper">
+
+    <!--
+    修改地址
+    -->
+    <update id="updateAddress">
+        UPDATE user_address
+        <set>
+            update_time = NOW(),
+            <if test="userAddressUpdateForm.province != null and userAddressUpdateForm.province != ''">
+                province = #{userAddressUpdateForm.province},
+            </if>
+            <if test="userAddressUpdateForm.city != null and userAddressUpdateForm.city != ''">
+                city = #{userAddressUpdateForm.city},
+            </if>
+            <if test="userAddressUpdateForm.district != null and userAddressUpdateForm.district != ''">
+                district = #{userAddressUpdateForm.district},
+            </if>
+            <if test="userAddressUpdateForm.street != null and userAddressUpdateForm.street != ''">
+                street = #{userAddressUpdateForm.street},
+            </if>
+            <if test="userAddressUpdateForm.detailAddress != null and userAddressUpdateForm.detailAddress != ''">
+                detail_address = #{userAddressUpdateForm.detailAddress},
+            </if>
+            <if test="userAddressUpdateForm.receiverName != null and userAddressUpdateForm.receiverName != ''">
+                receiver_name = #{userAddressUpdateForm.receiverName},
+            </if>
+            <if test="userAddressUpdateForm.receiverPhone != null and userAddressUpdateForm.receiverPhone != ''">
+                receiver_phone = #{userAddressUpdateForm.receiverPhone},
+            </if>
+        </set>
+        WHERE id = #{userAddressUpdateForm.addressId}
+        AND is_deleted = 0
+        AND user_id = #{userId}
+    </update>
+
+
+    <!--
+    用户获取地址列表
+    -->
+    <select id="getListUserAddress"
+            resultType="com.petlife.life.front.module.shop.module_order.domain.vo.UserAddressListVO">
+        SELECT
+        id,
+        province,
+        city,
+        district,
+        street,
+        detail_address AS detailAddress,
+        receiver_name AS receiverName,
+        receiver_phone AS receiverPhone,
+        is_default AS isDefault
+        FROM user_address
+        <where>
+            is_deleted = 0
+            AND user_id = #{userId}
+
+            <!-- 可选筛选条件 -->
+            <if test="userAddressListForm.province != null and userAddressListForm.province != ''">
+                AND province like concat ('%', #{userAddressListForm.province}, '%')
+            </if>
+            <if test="userAddressListForm.city != null and userAddressListForm.city != ''">
+                AND city like concat ('%', #{userAddressListForm.city}, '%')
+            </if>
+            <if test="userAddressListForm.district != null and userAddressListForm.district != ''">
+                AND district like concat ('%', #{userAddressListForm.district}, '%')
+            </if>
+            <if test="userAddressListForm.street != null and userAddressListForm.street != ''">
+                AND street like concat ('%', #{userAddressListForm.street}, '%')
+            </if>
+            <if test="userAddressListForm.detailAddress != null and userAddressListForm.detailAddress != ''">
+                AND detail_address LIKE CONCAT('%', #{userAddressListForm.detailAddress}, '%')
+            </if>
+            <if test="userAddressListForm.receiverName != null and userAddressListForm.receiverName != ''">
+                AND receiver_name LIKE CONCAT('%', #{userAddressListForm.receiverName}, '%')
+            </if>
+            <if test="userAddressListForm.receiverPhone != null and userAddressListForm.receiverPhone != ''">
+                AND receiver_phone LIKE CONCAT('%', #{userAddressListForm.receiverPhone}, '%')
+            </if>
+        </where>
+        ORDER BY is_default DESC, create_time DESC
+
+    </select>
+</mapper>

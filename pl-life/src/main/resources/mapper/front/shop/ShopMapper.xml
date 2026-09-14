@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.life.front.module.shop.module_product.mapper.ShopMapper">
+
+<!--
+更新商铺信息
+-->
+    <update id="updateShop" parameterType="com.petlife.life.front.module.shop.module_product.domain.form.ShopUpdateForm">
+         update t_shop
+        <set>
+            <if test="updateForm.shopName != null and updateForm.shopName != ''">
+                shop_name = #{updateForm.shopName},
+            </if>
+            <if test="updateForm.shopAvatar != null and updateForm.shopAvatar!= ''">
+                shop_avatar = #{updateForm.shopAvatar},
+            </if>
+            <if test="updateForm.shopType != null">
+                shop_type = #{updateForm.shopType},
+            </if>
+            <if test="updateForm.businessLicense != null and updateForm.businessLicense != ''">
+                business_license = #{updateForm.businessLicense},
+            </if>
+            <if test="updateForm.idCardFront != null and updateForm.idCardFront != ''">
+                id_card_front = #{updateForm.idCardFront},
+            </if>
+            <if test="updateForm.idCardBack != null and updateForm.idCardBack != ''">
+                id_card_back = #{updateForm.idCardBack},
+            </if>
+            <if test="updateForm.contactName != null and updateForm.contactName != ''">
+                contact_name = #{updateForm.contactName},
+            </if>
+            <if test="updateForm.contactPhone != null and updateForm.contactPhone != ''">
+                contact_phone = #{updateForm.contactPhone},
+            </if>
+            <if test="updateForm.contactEmail != null and updateForm.contactEmail != ''">
+                contact_email = #{updateForm.contactEmail},
+            </if>
+            <if test="updateForm.province != null and updateForm.province!= ''">
+                province = #{updateForm.province},
+            </if>
+            <if test="updateForm.city != null and updateForm.city != ''">
+                city = #{updateForm.city},
+            </if>
+            <if test="updateForm.district != null and updateForm.district != ''">
+                district = #{updateForm.district},
+            </if>
+            <if test="updateForm.address != null and updateForm.address != ''">
+                address = #{updateForm.address},
+            </if>
+            <if test="updateForm.description != null and updateForm.description != ''">
+                description = #{updateForm.description},
+            </if>
+            status = 0
+        </set>
+        where id = #{updateForm.shopId}
+    </update>
+
+
+
+</mapper>

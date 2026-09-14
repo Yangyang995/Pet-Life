@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.life.front.module.user.mapper.UserMapper">
+    <!-- 核心：关联auth_record，聚合状态并生成描述 -->
+    <select id="selectUserListWithAuthStatus" resultType="com.petlife.life.front.module.user.domain.vo.UserListVO">
+        SELECT
+        u.status,
+        u.email,
+        u.account,
+        u.avatar,
+        u.username,
+        -- 仅从auth_record取real_name：有状态1/0的记录则取值，无则返回null
+        (SELECT ar.real_name
+        FROM auth_record ar
+        WHERE ar.user_id = u.id AND ar.status IN (1,0)
+        LIMIT 1) AS real_name,
+        -- 仅从auth_record取birthday：无则返回null
+        (SELECT ar.birthday
+        FROM auth_record ar
+        WHERE ar.user_id = u.id AND ar.status IN (1,0)
+        LIMIT 1) AS birthday,
+        -- 仅从auth_record取gender：无则返回null
+        (SELECT ar.gender
+        FROM auth_record ar
+        WHERE ar.user_id = u.id AND ar.status IN (1,0)
+        LIMIT 1) AS gender,
+        -- 保留authRecordId逻辑
+        CASE
+        WHEN EXISTS (SELECT 1 FROM auth_record ar1 WHERE ar1.user_id = u.id AND ar1.status = 1)
+        THEN (SELECT ar1.id FROM auth_record ar1 WHERE ar1.user_id = u.id AND ar1.status = 1 LIMIT 1)
+        WHEN EXISTS (SELECT 1 FROM auth_record ar2 WHERE ar2.user_id = u.id AND ar2.status = 0)
+        THEN (SELECT ar2.id FROM auth_record ar2 WHERE ar2.user_id = u.id AND ar2.status = 0 LIMIT 1)
+        ELSE 0
+        END AS authRecordId,
+        -- 保留状态描述逻辑
+        CASE
+        WHEN EXISTS (SELECT 1 FROM auth_record ar1 WHERE ar1.user_id = u.id AND ar1.status = 1) THEN '审核通过'
+        WHEN EXISTS (SELECT 1 FROM auth_record ar2 WHERE ar2.user_id = u.id AND ar2.status = 0) THEN '待审核'
+        ELSE '未认证'
+        END AS statusDesc
+        FROM `user` u
+        WHERE u.id != #{currentUserId}
+    </select>
+
+    <!-- 带关键词的用户列表+认证状态 -->
+    <select id="selectUserListWithAuthStatusByKeyword" resultType="com.petlife.life.front.module.user.domain.vo.UserListVO">
+        SELECT
+        u.status,
+        u.email,
+        u.account,
+        u.avatar,
+        u.username,
+        -- 1. 取auth_record的real_name（状态1/0，无则null）
+        (SELECT ar.real_name
+        FROM auth_record ar
+        WHERE ar.user_id = u.id AND ar.status IN (1,0)
+        LIMIT 1) AS real_name,
+        -- 2. 取auth_record的birthday（状态1/0，无则null）
+        (SELECT ar.birthday
+        FROM auth_record ar
+        WHERE ar.user_id = u.id AND ar.status IN (1,0)
+        LIMIT 1) AS birthday,
+        -- 3. 取auth_record的gender（状态1/0，无则null）
+        (SELECT ar.gender
+        FROM auth_record ar
+        WHERE ar.user_id = u.id AND ar.status IN (1,0)
+        LIMIT 1) AS gender,
+        -- 4. 取auth_record的id（优先状态1，其次0，无则0）
+        CASE
+        WHEN EXISTS (SELECT 1 FROM auth_record ar1 WHERE ar1.user_id = u.id AND ar1.status = 1)
+        THEN (SELECT ar1.id FROM auth_record ar1 WHERE ar1.user_id = u.id AND ar1.status = 1 LIMIT 1)
+        WHEN EXISTS (SELECT 1 FROM auth_record ar2 WHERE ar2.user_id = u.id AND ar2.status = 0)
+        THEN (SELECT ar2.id FROM auth_record ar2 WHERE ar2.user_id = u.id AND ar2.status = 0 LIMIT 1)
+        ELSE 0
+        END AS authRecordId,
+        -- 5. 状态描述逻辑保留
+        CASE
+        WHEN EXISTS (SELECT 1 FROM auth_record ar1 WHERE ar1.user_id = u.id AND ar1.status = 1) THEN '审核通过'
+        WHEN EXISTS (SELECT 1 FROM auth_record ar2 WHERE ar2.user_id = u.id AND ar2.status = 0) THEN '待审核'
+        ELSE '未认证'
+        END AS statusDesc
+        FROM `user` u
+        WHERE
+        -- 排除当前登录用户
+        u.id != #{currentUserId}
+        -- 关键词模糊搜索（匹配username/email/account）
+        AND (
+        u.username LIKE CONCAT('%', #{keyword}, '%')
+        OR u.email LIKE CONCAT('%', #{keyword}, '%')
+        OR u.account LIKE CONCAT('%', #{keyword}, '%')
+        )
+    </select>
+
+    <!--
+    根据用户ID列表获取用户角色信息
+    -->
+    <select id="getUserRolesByIds" resultType="java.util.Map">
+        SELECT u.id AS userId, ur.role_id AS roleId
+        FROM user u join user_role ur on u.id = ur.user_id
+        WHERE u.id IN
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach>
+        AND u.status = 1
+        ORDER BY u.id ASC
+    </select>
+
+</mapper>

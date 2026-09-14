@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.life.back.module.shop.mapper.ProductManageMapper">
+
+    <!--
+    查询商品列表
+    -->
+    <select id="getProductList" resultType="com.petlife.life.back.module.shop.domain.vo.ProductListVO">
+        SELECT
+        p.id,
+        p.shop_id as shopId,
+        p.product_sn as productSn,
+        p.title,
+        p.sub_title as subTitle,
+        p.category_id as categoryId,
+        p.brand_id as brandId,
+        p.type_id as typeId,
+        p.current_price as currentPrice,
+        p.market_price as marketPrice,
+        p.cost_price as costPrice,
+        p.stock,
+        p.sales,
+        p.main_image as mainImage,
+        p.images,
+        p.video_url as videoUrl,
+        p.status,
+        p.publish_time as publishTime,
+        p.create_time as createTime,
+        p.update_time as updateTime,
+        p.is_deleted as isDeleted,
+        p.review_count as reviewCount,
+        p.product_score as productScore,
+        p.detail,
+        p.product_weight as productWeight,
+        p.warranty_tip as warrantyTip
+        FROM t_shop_product p
+        <where>
+        <if test="productListForm.id != null">
+            AND p.id = #{productListForm.id}
+        </if>
+        <if test="productListForm.productSn != null and productListForm.productSn != ''">
+            AND p.product_sn LIKE CONCAT('%', #{productListForm.productSn}, '%')
+        </if>
+        <if test="productListForm.title != null and productListForm.title != ''">
+            AND p.title LIKE CONCAT('%', #{productListForm.title}, '%')
+        </if>
+        <if test="productListForm.subTitle != null and productListForm.subTitle != ''">
+            AND p.sub_title LIKE CONCAT('%', #{productListForm.subTitle}, '%')
+        </if>
+        <if test="productListForm.status != null">
+            AND p.status = #{productListForm.status}
+        </if>
+        <if test="productListForm.isDeleted != null">
+            AND p.is_deleted = #{productListForm.isDeleted}
+        </if>
+        <if test="productListForm.detail != null and productListForm.detail != ''">
+            AND p.detail LIKE CONCAT('%', #{productListForm.detail}, '%')
+        </if>
+            and p.status != 2
+        </where>
+        ORDER BY p.create_time DESC
+    </select>
+</mapper>

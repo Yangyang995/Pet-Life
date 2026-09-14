@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.life.back.module.shop.mapper.SkuManageMapper">
+
+<!--
+    sku列表
+-->
+    <select id="getSkuList" resultType="com.petlife.life.back.module.shop.domain.vo.SkuListVO">
+        SELECT
+        s.sku_id as skuId,
+        s.product_id as productId,
+        s.sku_sn as skuSn,
+        s.spec_json as specJson,
+        s.spec_text as specText,
+        s.price,
+        s.market_price as marketPrice,
+        s.cost_price as costPrice,
+        s.stock,
+        s.sales,
+        s.image_url as imageUrl,
+        s.weight,
+        s.volume,
+        s.status,
+        s.publish_time as publishTime,
+        s.create_time as createTime,
+        s.update_time as updateTime,
+        s.is_deleted as isDeleted
+        from t_shop_sku s
+        <where>
+        <if test="skuListForm.skuId != null">
+            AND s.sku_id = #{skuListForm.skuId}
+        </if>
+        <if test="skuListForm.skuSn != null and skuListForm.skuSn != ''">
+            AND s.sku_sn LIKE CONCAT('%', #{skuListForm.skuSn}, '%')
+        </if>
+        <if test="skuListForm.status != null">
+            AND s.status = #{skuListForm.status}
+        </if>
+        <if test="skuListForm.isDeleted != null">
+            AND s.is_deleted = #{skuListForm.isDeleted}
+        </if>
+            and s.status != 3
+        </where>
+        ORDER BY s.create_time DESC
+    </select>
+</mapper>

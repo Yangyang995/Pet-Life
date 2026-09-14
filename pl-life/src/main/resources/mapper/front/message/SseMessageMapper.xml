@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.base.message.mapper.SseMessageMapper">
+
+    <!-- 批量插入消息 -->
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO t_message (
+        message_id,message_type,send_type, message_title, message_content, sender_id, sender_name,
+        priority, attachment, data_id, send_time, receiver_id,role_id
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.messageId},
+            #{item.messageType},#{item.sendType}, #{item.messageTitle}, #{item.messageContent},
+            #{item.senderId}, #{item.senderName}, #{item.priority},
+            #{item.attachment}, #{item.dataId}, #{item.sendTime}, #{item.receiverId},#{item.roleId}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 统计未读消息数量 -->
+    <select id="getUnreadMessageCount" resultType="int">
+        SELECT COUNT(*) FROM t_message WHERE receiver_id = #{receiverId} AND is_read = 0
+    </select>
+    
+    <!-- 标记用户所有消息为已读 -->
+    <update id="markAllAsReadByReceiverId">
+        UPDATE t_message SET is_read = 1, read_time = NOW() WHERE receiver_id = #{receiverId} AND is_read = 0
+    </update>
+    
+    <!-- 删除单条消息 -->
+    <update id="deleteMessageById">
+        UPDATE t_message SET is_deleted = 1 WHERE message_id = #{messageId}
+    </update>
+    
+    <!-- 批量删除消息 -->
+    <update id="batchDeleteMessages">
+        UPDATE t_message 
+        SET is_deleted = 1 
+        WHERE message_id IN 
+        <foreach collection="messageIds" item="messageId" open="(" separator="," close=")">
+            #{messageId}
+        </foreach>
+    </update>
+    
+
+    
+</mapper>

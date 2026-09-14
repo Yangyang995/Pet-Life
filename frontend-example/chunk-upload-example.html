@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大文件分片上传示例 - Pet Life</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .upload-area {
+            border: 2px dashed #ccc;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        .upload-area:hover {
+            border-color: #007bff;
+        }
+        .upload-area.dragover {
+            border-color: #007bff;
+            background-color: #f0f8ff;
+        }
+        .progress {
+            margin: 20px 0;
+            background-color: #e9ecef;
+            border-radius: 5px;
+            height: 20px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background-color: #007bff;
+            width: 0%;
+            transition: width 0.3s;
+            text-align: center;
+            color: white;
+            line-height: 20px;
+            font-size: 12px;
+        }
+        .chunk-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .info-item {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            text-align: center;
+        }
+        .status.success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .status.error {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        .status.info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        .chunk-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(30px, 1fr));
+            gap: 5px;
+            margin: 10px 0;
+        }
+        .chunk {
+            width: 30px;
+            height: 30px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+        }
+        .chunk.uploaded {
+            background-color: #28a745;
+            color: white;
+        }
+        .chunk.uploading {
+            background-color: #ffc107;
+            color: black;
+        }
+        .chunk.pending {
+            background-color: #6c757d;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>大文件分片上传示例</h1>
+        
+        <div class="upload-area" id="uploadArea">
+            <h3>点击选择文件或拖拽文件到此处</h3>
+            <p>支持大文件上传，自动分片处理</p>
+            <input type="file" id="fileInput" style="display: none;">
+        </div>
+        
+        <div class="chunk-info" id="fileInfo" style="display: none;">
+            <div class="info-item">
+                <strong>文件名:</strong>
+                <span id="fileName"></span>
+            </div>
+            <div class="info-item">
+                <strong>文件大小:</strong>
+                <span id="fileSize"></span>
+            </div>
+            <div class="info-item">
+                <strong>分片数量:</strong>
+                <span id="chunkCount"></span>
+            </div>
+            <div class="info-item">
+                <strong>分片大小:</strong>
+                <span id="chunkSize"></span>
+            </div>
+        </div>
+        
+        <div class="chunk-grid" id="chunkGrid" style="display: none;"></div>
+        
+        <div class="progress" id="progressContainer" style="display: none;">
+            <div class="progress-bar" id="progressBar">0%</div>
+        </div>
+        
+        <div class="status" id="statusMessage"></div>
+        
+        <div style="text-align: center; margin-top: 20px;">
+            <button id="startUpload" style="display: none;">开始上传</button>
+            <button id="pauseUpload" style="display: none;">暂停上传</button>
+            <button id="cancelUpload" style="display: none;">取消上传</button>
+        </div>
+    </div>
+
+    <script>
+        // 配置
+        const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB 分片大小
+        const API_BASE = 'http://localhost:8080/api/file';
+        
+        // 状态变量
+        let currentFile = null;
+        let fileId = null;
+        let totalChunks = 0;
+        let uploadedChunks = 0;
+        let isUploading = false;
+        let isPaused = false;
+        
+        // DOM 元素
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const chunkGrid = document.getElementById('chunkGrid');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressBar = document.getElementById('progressBar');
+        const statusMessage = document.getElementById('statusMessage');
+        const startUploadBtn = document.getElementById('startUpload');
+        const pauseUploadBtn = document.getElementById('pauseUpload');
+        const cancelUploadBtn = document.getElementById('cancelUpload');
+        
+        // 事件监听
+        uploadArea.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', handleFileSelect);
+        uploadArea.addEventListener('dragover', handleDragOver);
+        uploadArea.addEventListener('dragleave', handleDragLeave);
+        uploadArea.addEventListener('drop', handleDrop);
+        startUploadBtn.addEventListener('click', startUpload);
+        pauseUploadBtn.addEventListener('click', togglePause);
+        cancelUploadBtn.addEventListener('click', cancelUpload);
+        
+        // 文件选择处理
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) {
+                prepareUpload(file);
+            }
+        }
+        
+        // 拖拽处理
+        function handleDragOver(e) {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        }
+        
+        function handleDragLeave(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+        }
+        
+        function handleDrop(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file) {
+                prepareUpload(file);
+            }
+        }
+        
+        // 准备上传
+        async function prepareUpload(file) {
+            currentFile = file;
+            totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+            uploadedChunks = 0;
+            
+            // 显示文件信息
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = formatFileSize(file.size);
+            document.getElementById('chunkCount').textContent = totalChunks;
+            document.getElementById('chunkSize').textContent = formatFileSize(CHUNK_SIZE);
+            
+            fileInfo.style.display = 'grid';
+            progressContainer.style.display = 'block';
+            startUploadBtn.style.display = 'inline-block';
+            cancelUploadBtn.style.display = 'inline-block';
+            
+            // 创建分片网格
+            createChunkGrid();
+            
+            // 初始化上传
+            try {
+                const response = await fetch(`${API_BASE}/chunk/init`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        fileName: file.name,
+                        totalSize: file.size,
+                        chunkSize: CHUNK_SIZE
+                    })
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    fileId = result.data;
+                    showStatus('上传准备完成，点击开始上传按钮开始上传', 'info');
+                } else {
+                    throw new Error(result.message);
+                }
+            } catch (error) {
+                showStatus('初始化失败: ' + error.message, 'error');
+            }
+        }
+        
+        // 创建分片网格
+        function createChunkGrid() {
+            chunkGrid.innerHTML = '';
+            chunkGrid.style.display = 'grid';
+            
+            for (let i = 0; i < totalChunks; i++) {
+                const chunk = document.createElement('div');
+                chunk.className = 'chunk pending';
+                chunk.textContent = i + 1;
+                chunk.id = `chunk-${i}`;
+                chunkGrid.appendChild(chunk);
+            }
+        }
+        
+        // 开始上传
+        async function startUpload() {
+            if (!currentFile || !fileId) return;
+            
+            isUploading = true;
+            isPaused = false;
+            startUploadBtn.style.display = 'none';
+            pauseUploadBtn.style.display = 'inline-block';
+            
+            showStatus('开始上传...', 'info');
+            
+            // 上传所有分片
+            for (let i = 0; i < totalChunks; i++) {
+                if (isPaused) {
+                    showStatus('上传已暂停', 'info');
+                    return;
+                }
+                
+                if (await uploadChunk(i)) {
+                    uploadedChunks++;
+                    updateProgress();
+                    updateChunkStatus(i, 'uploaded');
+                } else {
+                    showStatus(`分片 ${i + 1} 上传失败`, 'error');
+                    break;
+                }
+            }
+            
+            // 完成上传
+            if (uploadedChunks === totalChunks) {
+                await completeUpload();
+            }
+        }
+        
+        // 上传单个分片
+        async function uploadChunk(chunkIndex) {
+            try {
+                updateChunkStatus(chunkIndex, 'uploading');
+                
+                const start = chunkIndex * CHUNK_SIZE;
+                const end = Math.min(start + CHUNK_SIZE, currentFile.size);
+                const chunk = currentFile.slice(start, end);
+                
+                // 读取分片数据为Base64
+                const chunkData = await readFileAsBase64(chunk);
+                
+                const response = await fetch(`${API_BASE}/chunk/upload`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        fileId: fileId,
+                        fileName: currentFile.name,
+                        chunkIndex: chunkIndex,
+                        totalChunks: totalChunks,
+                        chunkSize: CHUNK_SIZE,
+                        totalSize: currentFile.size,
+                        chunkMd5: chunkData
+                    })
+                });
+                
+                const result = await response.json();
+                return result.success;
+            } catch (error) {
+                console.error('上传分片失败:', error);
+                return false;
+            }
+        }
+        
+        // 完成上传
+        async function completeUpload() {
+            try {
+                const response = await fetch(`${API_BASE}/chunk/complete`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        fileId: fileId,
+                        fileName: currentFile.name,
+                        totalChunks: totalChunks
+                    })
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    showStatus(`上传完成！文件路径: ${result.data}`, 'success');
+                    resetUpload();
+                } else {
+                    throw new Error(result.message);
+                }
+            } catch (error) {
+                showStatus('完成上传失败: ' + error.message, 'error');
+            }
+        }
+        
+        // 暂停/继续上传
+        function togglePause() {
+            isPaused = !isPaused;
+            pauseUploadBtn.textContent = isPaused ? '继续上传' : '暂停上传';
+            showStatus(isPaused ? '上传已暂停' : '继续上传...', 'info');
+            
+            if (!isPaused) {
+                startUpload();
+            }
+        }
+        
+        // 取消上传
+        async function cancelUpload() {
+            if (fileId) {
+                try {
+                    await fetch(`${API_BASE}/chunk/cancel/${fileId}`, {
+                        method: 'POST'
+                    });
+                } catch (error) {
+                    console.error('取消上传失败:', error);
+                }
+            }
+            
+            showStatus('上传已取消', 'info');
+            resetUpload();
+        }
+        
+        // 重置上传状态
+        function resetUpload() {
+            currentFile = null;
+            fileId = null;
+            totalChunks = 0;
+            uploadedChunks = 0;
+            isUploading = false;
+            isPaused = false;
+            
+            fileInfo.style.display = 'none';
+            chunkGrid.style.display = 'none';
+            progressContainer.style.display = 'none';
+            startUploadBtn.style.display = 'none';
+            pauseUploadBtn.style.display = 'none';
+            cancelUploadBtn.style.display = 'none';
+            
+            progressBar.style.width = '0%';
+            progressBar.textContent = '0%';
+        }
+        
+        // 更新进度
+        function updateProgress() {
+            const progress = (uploadedChunks / totalChunks) * 100;
+            progressBar.style.width = progress + '%';
+            progressBar.textContent = progress.toFixed(1) + '%';
+        }
+        
+        // 更新分片状态
+        function updateChunkStatus(index, status) {
+            const chunk = document.getElementById(`chunk-${index}`);
+            if (chunk) {
+                chunk.className = `chunk ${status}`;
+            }
+        }
+        
+        // 显示状态消息
+        function showStatus(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.className = `status ${type}`;
+        }
+        
+        // 读取文件为Base64
+        function readFileAsBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const base64 = reader.result.split(',')[1];
+                    resolve(base64);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+        
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+    </script>
+</body>
+</html>

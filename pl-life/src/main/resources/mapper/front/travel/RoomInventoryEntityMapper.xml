@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.life.front.module.travel.mapper.RoomInventoryEntityMapper">
+
+    <select id="selectByDateRange" resultType="com.petlife.life.front.module.travel.domain.entity.RoomInventoryEntity">
+        SELECT 
+            id,
+            hotel_id,
+            room_type_id,
+            sale_date,
+            price,
+            total_count,
+            locked_count,
+            available_count,
+            status,
+            version,
+            create_time,
+            update_time
+        FROM t_room_inventory 
+        WHERE hotel_id = #{hotelId}
+          AND room_type_id = #{roomTypeId}
+          AND sale_date BETWEEN #{startDate} AND #{endDate}
+    </select>
+    <select id="selectGroupByRoomTypeId"
+            resultType="com.petlife.life.front.module.travel.domain.vo.RoomInventoryStatsVO">
+        SELECT
+        room_type_id AS roomTypeId,
+        COUNT(*) AS totalCount,
+        MIN(sale_date) AS firstDate,
+        MAX(sale_date) AS lastDate
+        FROM t_room_inventory
+        WHERE hotel_id = 1
+        AND sale_date >= CURDATE()
+
+        GROUP BY room_type_id
+    </select>
+
+</mapper>

@@ -1,0 +1,93 @@
+<!-- resources/templates/email/verification-code.html -->
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>验证码邮件</title>
+    <style>
+        .email-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .email-header {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            text-align: center;
+            color: white;
+        }
+        .email-body {
+            background: white;
+            padding: 40px;
+            font-family: 'Arial', sans-serif;
+        }
+        .verification-code {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+            text-align: center;
+            letter-spacing: 8px;
+            margin: 30px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 2px dashed #667eea;
+        }
+        .tips {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+            margin: 20px 0;
+        }
+        .footer {
+            text-align: center;
+            color: #999;
+            font-size: 12px;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 25px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+<div class="email-container">
+    <div class="email-header">
+        <h1>🐾 宠物社区</h1>
+        <p>您的<span th:text="${emailType}">验证</span>验证码</p>
+    </div>
+
+    <div class="email-body">
+        <h2>您好！</h2>
+        <p class="tips">您正在进行<span th:text="${emailType}">验证</span>操作，请输入以下验证码完成验证：</p>
+
+        <div class="verification-code" th:text="${code}">123456</div>
+
+        <p class="tips">
+            🔒 此验证码 <strong th:text="${ttl}">10分钟</strong> 内有效<br>
+            ⚠️ 请勿将验证码透露给他人<br>
+            📧 如非本人操作，请忽略此邮件
+        </p>
+
+        <div style="text-align: center;">
+            <a href="https://petcommunity.com" class="btn">访问宠物社区</a>
+        </div>
+    </div>
+
+    <div class="email-body footer">
+        <p>宠物社区团队</p>
+        <p>© 2024 宠物社区. 保留所有权利</p>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.life.front.module.shop.module_product.mapper.ProductMapper">
+    <!--
+        分页查询获取商品列表
+        -->
+    <select id="getListProduct" resultType="com.petlife.life.front.module.shop.module_product.domain.vo.ProductPageVO">
+        select tsp.id,ts.shop_name,tsp.title,tsp.sub_title,tsb.name as brandName,tsp.current_price,
+        tsp.sales,tsp.main_image,ts.province,ts.city,tsp.warranty_tip
+        from t_shop_product tsp
+        join t_shop ts on tsp.shop_id = ts.id and ts.status = 1 and ts.is_deleted = 0
+        left join t_shop_brand tsb on tsp.brand_id = tsb.id and tsb.status = 1 and tsb.is_deleted = 0
+        join t_shop_type tst on tsp.type_id = tst.id and tst.status = 1 and tst.is_deleted = 0
+        <where>
+            <if test="queryForm.title != null and queryForm.title != ''">
+                and tsp.title like concat('%',#{queryForm.title},'%')
+            </if>
+            <if test="queryForm.subTitle != null and queryForm.subTitle != ''">
+                and tsp.sub_title like concat('%',#{queryForm.subTitle},'%')
+            </if>
+            <if test="queryForm.typeName != null and queryForm.typeName!= ''">
+                and tst.name like concat('%',#{queryForm.typeName},'%')
+            </if>
+            <if test="queryForm.shopName != null and queryForm.shopName!= ''">
+                and ts.shop_name like concat('%',#{queryForm.shopName},'%')
+            </if>
+            <if test="queryForm.brandName != null and queryForm.brandName!= ''">
+                and tsb.name like concat('%',#{queryForm.brandName},'%')
+            </if>
+            <if test="queryForm.detail != null and queryForm.detail!= ''">
+                and tsp.detail like concat('%',#{queryForm.detail},'%')
+            </if>
+            and tsp.status = 1 and tsp.is_deleted = 0
+        </where>
+        order by tsp.publish_time desc
+    </select>
+
+    <!--
+    对搜索后的商品进行筛选
+    -->
+    <select id="getFilterProduct" resultType="com.petlife.life.front.module.shop.module_product.domain.vo.ProductPageVO">
+        select tsp.id,ts.shop_name,tsp.title,tsp.sub_title,tsb.name as brandName,tsp.current_price,
+        tsp.sales,tsp.main_image,ts.province,ts.city,tsp.warranty_tip
+        from t_shop_product tsp
+        join t_shop ts on tsp.shop_id = ts.id and ts.status = 1 and ts.is_deleted = 0
+        left join t_shop_brand tsb on tsp.brand_id = tsb.id and tsb.status = 1 and tsb.is_deleted = 0
+        join t_shop_type tst on tsp.type_id = tst.id and tst.status = 1 and tst.is_deleted = 0
+        <where>
+            <!-- 搜索条件部分，保留搜索上下文 -->
+            <if test="filterForm.title != null and filterForm.title != ''">
+                and tsp.title like concat('%',#{filterForm.title},'%')
+            </if>
+            <if test="filterForm.subTitle != null and filterForm.subTitle != ''">
+                and tsp.sub_title like concat('%',#{filterForm.subTitle},'%')
+            </if>
+            <if test="filterForm.typeName != null and filterForm.typeName!= ''">
+                and tst.name like concat('%',#{filterForm.typeName},'%')
+            </if>
+            <if test="filterForm.shopName != null and filterForm.shopName!= ''">
+                and ts.shop_name like concat('%',#{filterForm.shopName},'%')
+            </if>
+            <if test="filterForm.brandName != null and filterForm.brandName!= ''">
+                and tsb.name like concat('%',#{filterForm.brandName},'%')
+            </if>
+            <if test="filterForm.detail != null and filterForm.detail!= ''">
+                and tsp.detail like concat('%',#{filterForm.detail},'%')
+            </if>
+
+            <!-- 筛选条件部分 -->
+            <if test="filterForm.minPrice != null">
+                and tsp.current_price &gt; #{filterForm.minPrice}
+            </if>
+            <if test="filterForm.maxPrice != null">
+                and tsp.current_price &lt; #{filterForm.maxPrice}
+            </if>
+            <if test="filterForm.originAddress != null and filterForm.originAddress != ''">
+                and (ts.province = #{filterForm.originAddress} or ts.city = #{filterForm.originAddress})
+            </if>
+
+            <!-- 基础条件 -->
+            and tsp.status = 1 and tsp.is_deleted = 0
+        </where>
+        <!-- 排序逻辑 -->
+        <choose>
+            <when test="filterForm.sortType == 1">
+                order by tsp.current_price asc
+            </when>
+            <when test="filterForm.sortType == 2">
+                order by tsp.current_price desc
+            </when>
+            <when test="filterForm.sortType == 3">
+                order by tsp.sales asc
+            </when>
+            <when test="filterForm.sortType == 4">
+                order by tsp.sales desc
+            </when>
+            <otherwise>
+                order by tsp.publish_time desc
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <!--
+    获取搜索后商品的热门品牌集合
+    -->
+    <select id="getHotBrands" resultType="java.lang.String">
+        select tsb.name as brandName
+        from t_shop_product tsp
+        join t_shop ts on tsp.shop_id = ts.id and ts.status = 1 and ts.is_deleted = 0
+        left join t_shop_brand tsb on tsp.brand_id = tsb.id and tsb.status = 1 and tsb.is_deleted = 0
+        join t_shop_type tst on tsp.type_id = tst.id and tst.status = 1 and tst.is_deleted = 0
+        <where>
+            <if test="queryForm.title != null and queryForm.title != ''">
+                and tsp.title like concat('%',#{queryForm.title},'%')
+            </if>
+            <if test="queryForm.subTitle != null and queryForm.subTitle != ''">
+                and tsp.sub_title like concat('%',#{queryForm.subTitle},'%')
+            </if>
+            <if test="queryForm.typeName != null and queryForm.typeName!= ''">
+                and tst.name like concat('%',#{queryForm.typeName},'%')
+            </if>
+            <if test="queryForm.shopName != null and queryForm.shopName!= ''">
+                and ts.shop_name like concat('%',#{queryForm.shopName},'%')
+            </if>
+            <if test="queryForm.brandName != null and queryForm.brandName!= ''">
+                and tsb.name like concat('%',#{queryForm.brandName},'%')
+            </if>
+            <if test="queryForm.detail != null and queryForm.detail!= ''">
+                and tsp.detail like concat('%',#{queryForm.detail},'%')
+            </if>
+            and tsp.status = 1 and tsp.is_deleted = 0
+        </where>
+        group by tsb.id, tsb.name
+        order by sum(tsp.sales) desc
+    </select>
+
+    <!--
+    获取搜索后商品发货地集合
+    -->
+    <select id="getDelivery" resultType="com.petlife.life.front.module.shop.module_product.domain.vo.AddressVO">
+        select ts.province,ts.city
+        from t_shop_product tsp
+        join t_shop ts on tsp.shop_id = ts.id and ts.status = 1 and ts.is_deleted = 0
+        left join t_shop_brand tsb on tsp.brand_id = tsb.id and tsb.status = 1 and tsb.is_deleted = 0
+        join t_shop_type tst on tsp.type_id = tst.id and tst.status = 1 and tst.is_deleted = 0
+        <where>
+            <if test="queryForm.title != null and queryForm.title != ''">
+                and tsp.title like concat('%',#{queryForm.title},'%')
+            </if>
+            <if test="queryForm.subTitle != null and queryForm.subTitle != ''">
+                and tsp.sub_title like concat('%',#{queryForm.subTitle},'%')
+            </if>
+            <if test="queryForm.typeName != null and queryForm.typeName!= ''">
+                and tst.name like concat('%',#{queryForm.typeName},'%')
+            </if>
+            <if test="queryForm.shopName != null and queryForm.shopName!= ''">
+                and ts.shop_name like concat('%',#{queryForm.shopName},'%')
+            </if>
+            <if test="queryForm.brandName != null and queryForm.brandName!= ''">
+                and tsb.name like concat('%',#{queryForm.brandName},'%')
+            </if>
+            <if test="queryForm.detail != null and queryForm.detail!= ''">
+                and tsp.detail like concat('%',#{queryForm.detail},'%')
+            </if>
+            and tsp.status = 1 and tsp.is_deleted = 0
+        </where>
+        group by ts.province,ts.city
+        order by sum(tsp.sales) desc
+    </select>
+
+    <!--
+    获取商品详情
+    -->
+    <sql id="productVO_columns">
+        tsp.id,
+        tsp.shop_id,
+        ts.shop_name,
+        ts.user_id as shopOwnerId,
+        ts.shop_type,
+        tsp.product_sn,
+        tsp.title,
+        tsp.sub_title,
+        tsp.type_id,
+        tsp.brand_id,
+        tsb.name,
+        tsp.current_price,
+        tsp.market_price,
+        tsp.sales,
+        tsp.main_image,
+        tsp.images,
+        tsp.video_url,
+        tsp.review_count,
+        tsp.product_score,
+        tsp.detail,
+        tsp.product_weight,
+        tsp.warranty_tip
+    </sql>
+    <select id="detailProduct" resultType="com.petlife.life.front.module.shop.module_product.domain.vo.ProductVO">
+        select
+        <include refid="productVO_columns"/>
+        from t_shop_product tsp
+        join t_shop ts on tsp.shop_id = ts.id and ts.status = 1 and ts.is_deleted = 0
+        left join t_shop_brand tsb on tsp.brand_id = tsb.id and tsb.status = 1 and tsb.is_deleted = 0
+        join t_shop_type tst on tsp.type_id = tst.id and tst.status = 1 and tst.is_deleted = 0
+        where tsp.id = #{id} and tsp.status = 1 and tsp.is_deleted = 0
+    </select>
+
+    <!--
+    更新商品信息
+    -->
+    <update id="updateProduct">
+        update t_shop_product
+        <set>
+            <if test="updateForm.productSn != null and updateForm.productSn != ''">
+                product_sn = #{updateForm.productSn},
+            </if>
+            <if test="updateForm.title!= null and updateForm.title != ''">
+                title = #{updateForm.title},
+            </if>
+            <if test="updateForm.subTitle!= null and updateForm.subTitle != ''">
+                sub_title = #{updateForm.subTitle},
+            </if>
+            <if test="updateForm.brandId!= null">
+                brand_id = #{updateForm.brandId},
+            </if>
+            <if test="updateForm.currentPrice!= null">
+                current_price = #{updateForm.currentPrice},
+            </if>
+            <if test="updateForm.marketPrice!= null">
+                market_price = #{updateForm.marketPrice},
+            </if>
+            <if test="updateForm.costPrice != null">
+                cost_price = #{updateForm.costPrice},
+            </if>
+            <if test="updateForm.stock!= null">
+                stock = #{updateForm.stock},
+            </if>
+            <if test="updateForm.mainImage != null and updateForm.mainImage != ''">
+                main_image = #{updateForm.mainImage},
+            </if>
+            <if test="updateForm.images!= null and updateForm.images != ''">
+                images = #{updateForm.images},
+            </if>
+            <if test="updateForm.videoUrl!= null and updateForm.videoUrl != ''">
+                video_url = #{updateForm.videoUrl},
+            </if>
+            <if test="updateForm.detail!= null and updateForm.detail != ''">
+                detail = #{updateForm.detail},
+            </if>
+            <if test="updateForm.warrantyTip != null and updateForm.warrantyTip != ''">
+                warranty_tip = #{updateForm.warrantyTip},
+            </if>
+            <if test="typeId != null">
+                type_id = #{typeId},
+            </if>
+            status = 2,
+        </set>
+        where id = #{productId} and status = 0 and is_deleted = 0
+    </update>
+
+    <!--
+    删除：批量更新产品状态
+    -->
+    <update id="updateBatchByIds">
+        update t_shop_product
+        set is_deleted = 1,status = 0 where id in
+        <foreach collection="productIds" item="productId" open="(" separator="," close=")">
+            #{productId}
+        </foreach>
+    </update>
+
+<!--
+根据商品类型获取商品列表
+-->
+    <select id="getProductListByType" resultType="com.petlife.life.front.module.shop.module_product.domain.vo.ProductPageVO">
+        select tsp.id,ts.shop_name,tsp.title,tsp.sub_title,tsb.name as brandName,tsp.current_price,
+        tsp.sales,tsp.main_image,ts.province,ts.city,tsp.warranty_tip,tsp.publish_time
+        from t_shop_product tsp
+        join t_shop ts on tsp.shop_id = ts.id and ts.status = 1 and ts.is_deleted = 0
+        left join t_shop_brand tsb on tsp.brand_id = tsb.id and tsb.status = 1 and tsb.is_deleted = 0
+        join t_shop_type tst on tsp.type_id = tst.id and tst.status = 1 and tst.is_deleted = 0
+        where tsp.status = 1 and tsp.is_deleted = 0
+        and (
+        tsp.type_id = #{typeId}
+        <if test="parentId != null">
+            or tsp.type_id = #{parentId}
+        </if>
+        )
+        order by tsp.publish_time desc
+    </select>
+
+
+</mapper>

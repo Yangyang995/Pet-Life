@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.life.front.module.user.mapper.AuthRecordMapper">
+    <select id="selectAuthRecordWithUserStatus" resultType="com.petlife.life.front.module.user.domain.entity.AuthRecord">
+        SELECT
+        ar.*,
+        u.status AS user_status
+        FROM auth_record ar
+        LEFT JOIN user u ON ar.user_id = u.id
+        ${ew.customSqlSegment}
+    </select>
+</mapper>

@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宠物寄养地图展示示例</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">
+    <style>
+        #map-container {
+            height: 600px;
+            width: 100%;
+        }
+        .filter-panel {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .marker-popup {
+            max-width: 300px;
+        }
+        .cluster-marker {
+            background: #007bff;
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            font-weight: bold;
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <h1 class="my-4">宠物寄养家庭地图</h1>
+        
+        <!-- 筛选面板 -->
+        <div class="filter-panel">
+            <div class="row">
+                <div class="col-md-3">
+                    <label class="form-label">区域筛选</label>
+                    <select class="form-select" id="city-select">
+                        <option value="">全部城市</option>
+                        <option value="北京市">北京市</option>
+                        <option value="上海市">上海市</option>
+                        <option value="广州市">广州市</option>
+                        <option value="深圳市">深圳市</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">寄养类型</label>
+                    <select class="form-select" id="type-select">
+                        <option value="">全部类型</option>
+                        <option value="PERSONAL">个人寄养</option>
+                        <option value="INSTITUTION">机构寄养</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">宠物类型</label>
+                    <select class="form-select" id="pet-type-select">
+                        <option value="">全部宠物</option>
+                        <option value="DOG">狗狗</option>
+                        <option value="CAT">猫咪</option>
+                        <option value="OTHER">其他</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">排序方式</label>
+                    <select class="form-select" id="sort-select">
+                        <option value="COMPREHENSIVE">综合排序</option>
+                        <option value="DISTANCE">距离最近</option>
+                        <option value="SCORE">评分最高</option>
+                        <option value="PRICE">价格最低</option>
+                        <option value="ORDERS">接单量最多</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">关键词搜索</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="keyword-input" placeholder="搜索寄养家庭...">
+                        <button class="btn btn-primary" onclick="searchProviders()">搜索</button>
+                    </div>
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-md-3">
+                    <label class="form-label">评分范围</label>
+                    <div class="input-group">
+                        <input type="number" class="form-control" id="min-score" placeholder="最低评分" min="0" max="5" step="0.1">
+                        <span class="input-group-text">-</span>
+                        <input type="number" class="form-control" id="max-score" placeholder="最高评分" min="0" max="5" step="0.1">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">价格范围(元/天)</label>
+                    <div class="input-group">
+                        <input type="number" class="form-control" id="min-price" placeholder="最低价格" min="0">
+                        <span class="input-group-text">-</span>
+                        <input type="number" class="form-control" id="max-price" placeholder="最高价格" min="0">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">接单量范围</label>
+                    <div class="input-group">
+                        <input type="number" class="form-control" id="min-orders" placeholder="最少接单" min="0">
+                        <span class="input-group-text">-</span>
+                        <input type="number" class="form-control" id="max-orders" placeholder="最多接单" min="0">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">地图操作</label>
+                    <div class="btn-group w-100">
+                        <button class="btn btn-outline-primary" onclick="locateUser()">定位</button>
+                        <button class="btn btn-outline-secondary" onclick="resetMap()">重置</button>
+                        <button class="btn btn-outline-info" onclick="toggleClusters()">聚类开关</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 地图容器 -->
+        <div id="map-container"></div>
+        
+        <!-- 结果统计 -->
+        <div class="mt-3">
+            <span id="result-count" class="badge bg-primary">找到 0 个寄养家庭</span>
+        </div>
+    </div>
+
+    <!-- 高德地图API -->
+    <script src="https://webapi.amap.com/maps?v=2.0&key=abdcfe7d6a2e02362a01025a94e59fe6"></script>
+    <script src="https://webapi.amap.com/ui/1.1/main.js"></script>
+    
+    <script>
+        // 全局变量
+        let map;
+        let markers = [];
+        let clusters = [];
+        let currentBounds = null;
+        let useClusters = true;
+        
+        // 初始化地图
+        function initMap() {
+            map = new AMap.Map('map-container', {
+                zoom: 12,
+                center: [116.397428, 39.90923], // 北京中心
+                viewMode: '3D'
+            });
+            
+            // 添加缩放控件
+            map.addControl(new AMap.Zoom());
+            
+            // 添加比例尺控件
+            map.addControl(new AMap.Scale());
+            
+            // 添加工具条控件
+            map.addControl(new AMap.ToolBar({
+                position: 'RB'
+            }));
+            
+            // 监听地图移动事件
+            map.on('moveend', updateMapData);
+            
+            // 初始加载数据
+            updateMapData();
+        }
+        
+        // 更新地图数据
+        async function updateMapData() {
+            const bounds = map.getBounds();
+            currentBounds = {
+                minLng: bounds.southwest.lng,
+                maxLng: bounds.northeast.lng,
+                minLat: bounds.southwest.lat,
+                maxLat: bounds.northeast.lat
+            };
+            
+            const query = buildQuery();
+            
+            try {
+                if (useClusters) {
+                    await loadClusters(query);
+                } else {
+                    await loadMarkers(query);
+                }
+            } catch (error) {
+                console.error('加载地图数据失败:', error);
+                alert('加载数据失败，请检查网络连接');
+            }
+        }
+        
+        // 构建查询参数
+        function buildQuery() {
+            const center = map.getCenter();
+            return {
+                minLng: currentBounds.minLng,
+                maxLng: currentBounds.maxLng,
+                minLat: currentBounds.minLat,
+                maxLat: currentBounds.maxLat,
+                centerLng: center.lng,
+                centerLat: center.lat,
+                providerType: document.getElementById('type-select').value || null,
+                city: document.getElementById('city-select').value || null,
+                district: null, // 可以从城市选择中进一步细化
+                petTypes: document.getElementById('pet-type-select').value ? 
+                    [document.getElementById('pet-type-select').value] : [],
+                minScore: document.getElementById('min-score').value ? 
+                    parseFloat(document.getElementById('min-score').value) : null,
+                maxScore: document.getElementById('max-score').value ? 
+                    parseFloat(document.getElementById('max-score').value) : null,
+                minPrice: document.getElementById('min-price').value ? 
+                    parseFloat(document.getElementById('min-price').value) : null,
+                maxPrice: document.getElementById('max-price').value ? 
+                    parseFloat(document.getElementById('max-price').value) : null,
+                minOrders: document.getElementById('min-orders').value ? 
+                    parseInt(document.getElementById('min-orders').value) : null,
+                maxOrders: document.getElementById('max-orders').value ? 
+                    parseInt(document.getElementById('max-orders').value) : null,
+                sortBy: document.getElementById('sort-select').value,
+                keyword: document.getElementById('keyword-input').value || null
+            };
+        }
+        
+        // 加载标记点
+        async function loadMarkers(query) {
+            // 清除现有标记
+            clearMarkers();
+            
+            const response = await fetch('/api/foster/provider/map/list', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(query)
+            });
+            
+            const result = await response.json();
+            
+            if (result.code === 200 && result.data) {
+                result.data.forEach(provider => {
+                    addMarker(provider);
+                });
+                
+                document.getElementById('result-count').textContent = 
+                    `找到 ${result.data.length} 个寄养家庭`;
+            }
+        }
+        
+        // 加载聚类数据
+        async function loadClusters(query) {
+            // 清除现有标记
+            clearMarkers();
+            
+            const response = await fetch('/api/foster/provider/map/clusters', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(query)
+            });
+            
+            const result = await response.json();
+            
+            if (result.code === 200 && result.data) {
+                const clusters = result.data.clusters;
+                Object.entries(clusters).forEach(([gridKey, providers]) => {
+                    addClusterMarker(gridKey, providers);
+                });
+                
+                document.getElementById('result-count').textContent = 
+                    `找到 ${result.data.total} 个寄养家庭`;
+            }
+        }
+        
+        // 添加单个标记点
+        function addMarker(provider) {
+            const marker = new AMap.Marker({
+                position: [provider.longitude, provider.latitude],
+                map: map,
+                icon: provider.markerIcon,
+                title: provider.name
+            });
+            
+            // 添加点击事件
+            marker.on('click', function() {
+                showProviderInfo(provider);
+            });
+            
+            markers.push(marker);
+        }
+        
+        // 添加聚类标记点
+        function addClusterMarker(gridKey, providers) {
+            const [lng, lat] = gridKey.split('_').map(coord => parseFloat(coord));
+            
+            const clusterMarker = new AMap.Marker({
+                position: [lng + 0.01, lat + 0.01], // 稍微偏移避免重叠
+                map: map,
+                content: `<div class="cluster-marker">${providers.length}</div>`,
+                offset: new AMap.Pixel(-10, -10)
+            });
+            
+            clusterMarker.on('click', function() {
+                // 放大到聚类区域
+                map.setZoomAndCenter(map.getZoom() + 2, [lng, lat]);
+            });
+            
+            clusters.push(clusterMarker);
+        }
+        
+        // 显示寄养方信息
+        function showProviderInfo(provider) {
+            const infoWindow = new AMap.InfoWindow({
+                content: `
+                    <div class="marker-popup">
+                        <h5>${provider.name}</h5>
+                        <p><strong>类型：</strong>${provider.providerType === 'PERSONAL' ? '个人寄养' : '机构寄养'}</p>
+                        <p><strong>评分：</strong>${provider.totalScore} ⭐</p>
+                        <p><strong>价格：</strong>${provider.pricePerDay} 元/天</p>
+                        <p><strong>空位：</strong>${provider.vacancy} 个</p>
+                        <p><strong>接单量：</strong>${provider.totalOrders} 单</p>
+                        <p><strong>地址：</strong>${provider.detailAddress}</p>
+                        <button class="btn btn-primary btn-sm mt-2" onclick="viewProviderDetail(${provider.id})">查看详情</button>
+                    </div>
+                `,
+                offset: new AMap.Pixel(0, -30)
+            });
+            
+            infoWindow.open(map, [provider.longitude, provider.latitude]);
+        }
+        
+        // 查看寄养方详情
+        function viewProviderDetail(providerId) {
+            window.open(`/foster/provider/detail/${providerId}`, '_blank');
+        }
+        
+        // 清除标记点
+        function clearMarkers() {
+            markers.forEach(marker => {
+                map.remove(marker);
+            });
+            markers = [];
+            
+            clusters.forEach(cluster => {
+                map.remove(cluster);
+            });
+            clusters = [];
+        }
+        
+        // 搜索寄养方
+        function searchProviders() {
+            updateMapData();
+        }
+        
+        // 用户定位
+        function locateUser() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    position => {
+                        const lng = position.coords.longitude;
+                        const lat = position.coords.latitude;
+                        map.setCenter([lng, lat]);
+                        map.setZoom(15);
+                    },
+                    error => {
+                        alert('定位失败：' + error.message);
+                    }
+                );
+            } else {
+                alert('您的浏览器不支持地理定位');
+            }
+        }
+        
+        // 重置地图
+        function resetMap() {
+            // 重置筛选条件
+            document.getElementById('city-select').value = '';
+            document.getElementById('type-select').value = '';
+            document.getElementById('pet-type-select').value = '';
+            document.getElementById('sort-select').value = 'COMPREHENSIVE';
+            document.getElementById('keyword-input').value = '';
+            document.getElementById('min-score').value = '';
+            document.getElementById('max-score').value = '';
+            document.getElementById('min-price').value = '';
+            document.getElementById('max-price').value = '';
+            document.getElementById('min-orders').value = '';
+            document.getElementById('max-orders').value = '';
+            
+            // 重置地图视图
+            map.setZoom(12);
+            map.setCenter([116.397428, 39.90923]);
+        }
+        
+        // 切换聚类显示
+        function toggleClusters() {
+            useClusters = !useClusters;
+            updateMapData();
+        }
+        
+        // 页面加载完成后初始化地图
+        window.onload = initMap;
+    </script>
+</body>
+</html>

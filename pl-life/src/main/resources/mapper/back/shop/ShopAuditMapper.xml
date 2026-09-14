@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.life.back.module.shop.mapper.ShopAuditMapper">
+
+<!--
+    分页查询店铺审核列表
+-->
+    <select id="getShopAuditList" resultType="com.petlife.life.back.module.shop.domain.vo.ShopAuditListVO">
+        SELECT 
+            id,
+            shop_id as shopId,
+            user_id as userId,audit_result as auditResult,audit_type as auditType, auditor_id auditorId,
+            auditor_name as auditorName,audit_reason as auditReason,audit_time as auditTime,shop_name as shopName,
+            shop_avatar as shopAvatar,shop_type as shopType,business_license as businessLicense,
+            id_card_front as idCardFront,id_card_back as idCardBack,contact_name as contactName,
+            contact_phone as contactPhone,contact_email as contactEmail,province,
+            city,district,address,description
+        FROM t_shop_audit
+        <where>
+            <if test="shopAuditListForm.id != null and shopAuditListForm.id != ''">
+                AND id = #{shopAuditListForm.id}
+            </if>
+            <if test="shopAuditListForm.shopName != null and shopAuditListForm.shopName != ''">
+                AND shop_name LIKE concat('%',#{shopAuditListForm.shopName},'%')
+            </if>
+            <if test="shopAuditListForm.shopType != null">
+                AND shop_type = #{shopAuditListForm.shopType}
+            </if>
+            <if test="shopAuditListForm.auditType != null">
+                AND audit_type = #{shopAuditListForm.auditType}
+            </if>
+            <if test="shopAuditListForm.contactName != null and shopAuditListForm.contactName != ''">
+                AND contact_name LIKE concat('%',#{shopAuditListForm.contactName},'%')
+            </if>
+            <if test="shopAuditListForm.contactEmail != null and shopAuditListForm.contactEmail != ''">
+                AND contact_email LIKE concat('%',#{shopAuditListForm.contactEmail},'%')
+            </if>
+            <if test="shopAuditListForm.address != null and shopAuditListForm.address != ''">
+                AND address LIKE concat('%',#{shopAuditListForm.address},'%')
+            </if>
+            <if test="shopAuditListForm.description != null and shopAuditListForm.description != ''">
+                AND description LIKE concat('%',#{shopAuditListForm.description},'%')
+            </if>
+        </where>
+        order by create_time desc
+    </select>
+
+
+
+
+</mapper>

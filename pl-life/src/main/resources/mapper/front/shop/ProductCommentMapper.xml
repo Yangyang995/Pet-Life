@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.life.front.module.shop.module_comment.mapper.ProductCommentMapper">
+
+<!--
+分页查询评论列表
+-->
+    <select id="getCommentList"
+            resultType="com.petlife.life.front.module.shop.module_comment.domain.vo.CommentListVO">
+        SELECT
+        tc.id,
+        tc.product_id AS productId,
+        tc.user_id AS userId,
+        tc.user_nickname AS userNickname,
+        tc.user_avatar AS userAvatar,
+        tc.is_anonymous AS isAnonymous,
+        tc.content,
+        tc.image_urls AS imageUrls,
+        tc.video_url AS videoUrl,
+        tc.like_count AS likeCount,
+        tc.reply_count AS replyCount,
+        tc.create_time AS createTime
+        FROM t_shop_comment tc join t_shop_product p on tc.product_id = p.id
+        <where>
+            <!-- 基础条件：只查询正常状态的评价 -->
+            tc.status = 1
+            AND tc.is_deleted = 0
+
+            <!-- 商铺 ID 过滤（必须条件） -->
+            AND p.shop_id = #{commentListForm.shopId}
+
+        <!-- 淘宝风格单条件筛选（互斥选择） -->
+        <!-- filterType: 0-全部/1-有图/2-有视频/3-有追评/4-好评 (5 星)/5-中评 (3-4 星)/6-差评 (1-2 星) -->
+        <choose>
+        <when test="commentListForm.hasImageOrVideo == 1">
+            <!-- 只看有图 -->
+            AND tc.image_urls IS NOT NULL
+            AND tc.image_urls != ''
+            AND tc.video_url IS NOT NULL
+            AND tc.video_url != ''
+        </when>
+        <when test="commentListForm.hasAppend == 1">
+            <!-- 只看有追评 -->
+            AND tc.append_content IS NOT NULL
+            AND tc.append_content != ''
+        </when>
+            <when test="commentListForm.score.value == 1">
+                <!-- 只看好评（5 星） -->
+                AND tc.product_score = 5
+            </when>
+            <when test="commentListForm.score.value == 2">
+                <!-- 只看中评（3-4 星） -->
+                AND tc.product_score IN (3, 4)
+            </when>
+            <when test="commentListForm.score.value == 3">
+                <!-- 只看差评（1-2 星） -->
+                AND tc.product_score IN (1, 2)
+            </when>
+            <!-- filterType == 0 或不传时，不过滤，显示全部 -->
+        </choose>
+
+        <!-- 排序方式 -->
+        <choose>
+            <when test="commentListForm.sortType == 1">
+                <!-- 按时间倒序（最新） -->
+                ORDER BY tc.create_time DESC
+            </when>
+            <otherwise>
+                <!-- 默认综合排序：置顶优先 + 点赞数 + 回复数 + 时间倒序 -->
+                ORDER BY tc.is_top DESC, tc.like_count DESC, tc.reply_count DESC, tc.create_time DESC
+            </otherwise>
+        </choose>
+        </where>
+    </select>
+
+    <!--
+    查询评价回复列表
+    -->
+    <select id="getReplyListByCommentId"
+            resultType="com.petlife.life.front.module.shop.module_comment.domain.vo.CommentReplyVO">
+        SELECT
+        r.id,
+        r.comment_id AS commentId,
+        r.parent_id AS parentId,
+        r.from_nickname AS fromNickname,
+        r.from_uid AS fromUid,
+        r.from_avatar AS fromAvatar,
+        r.to_uid AS toUid,
+        r.content,
+        r.create_time AS replyTime,
+        r.like_count AS likeCount,
+        r.reply_type AS replyType
+        FROM t_shop_comment_reply r
+        <where>
+            r.comment_id = #{commentId}
+            AND r.status = 1
+            AND r.is_deleted = 0
+        </where>
+            ORDER BY r.like_count DESC,r.create_time ASC
+    </select>
+
+
+    <!--
+     分页查询我的待评价列表
+    -->
+    <select id="getPendingCommentList"
+            resultType="com.petlife.life.front.module.shop.module_comment.domain.vo.MyCommentListVO">
+        SELECT
+        o.id AS orderItemId,
+        o.product_id AS productId,
+        p.title AS productName,
+        p.main_image AS productImage,
+        s.shop_name AS shopName,
+        sku.spec_json as specJson,
+        o.order_sn AS orderSn
+        FROM t_shop_order_item o
+        join t_shop_order so on o.order_id = so.id
+        join t_shop_product p on o.product_id = p.id
+        join t_shop s on p.shop_id = s.id
+        join t_shop_sku sku on o.sku_id = sku.sku_id
+        <where>
+            so.user_id = #{userId}
+            AND o.is_deleted = 0
+            and o.comment_status = 0
+            and so.pay_status = 1
+            AND so.order_status = 4
+        </where>
+        ORDER BY o.create_time DESC
+    </select>
+
+    <!--
+     分页查询可追加的评价列表
+    -->
+    <select id="getAppendableCommentList"
+            resultType="com.petlife.life.front.module.shop.module_comment.domain.vo.MyCommentListVO">
+        SELECT
+        c.id as commentId,
+        c.order_item_id AS orderItemId,
+        c.product_id AS productId,
+        p.title AS productName,
+        p.main_image AS productImage,
+        s.shop_name AS shopName,
+        sku.spec_json as specJson,
+        o.order_sn AS orderSn
+        FROM t_shop_comment c
+        join t_shop_order_item o on c.order_item_id = o.id
+        join t_shop_product p on c.product_id = p.id
+        join t_shop s on p.shop_id = s.id
+        join t_shop_sku sku on o.sku_id = sku.sku_id
+        <where>
+            c.user_id = #{userId}
+            AND c.is_deleted = 0
+            AND c.status = 1
+            AND c.my_comment_status = 2
+        </where>
+        ORDER BY c.create_time DESC
+    </select>
+
+    <!--
+     分页查询已评价列表
+    -->
+    <select id="getCommentedCommentList"
+            resultType="com.petlife.life.front.module.shop.module_comment.domain.vo.MyCommentListVO">
+        SELECT
+        c.id as commentId,
+        c.order_item_id AS orderItemId,
+        c.product_id AS productId,
+        c.is_anonymous AS isAnonymous,
+        c.content,
+        c.image_urls AS imageUrls,
+        c.video_url AS videoUrl,
+        c.like_count AS likeCount,
+        c.reply_count AS replyCount,
+        c.create_time AS createTime,
+
+        c.append_content AS appendContent,
+        c.append_image_urls AS appendImageUrls,
+        c.append_video_url AS appendVideoUrl,
+        c.append_time AS appendTime,
+
+        p.title AS productName,
+        p.main_image AS productImage,
+        sku.spec_json as specJson,
+        o.order_sn as orderSn
+
+        FROM t_shop_comment c
+        join t_shop_product p on c.product_id = p.id
+        join t_shop_order_item o on c.order_item_id = o.id
+        join t_shop_sku sku on o.sku_id = sku.sku_id
+        <where>
+            c.user_id = #{userId}
+            AND c.is_deleted = 0
+            AND c.status = 1
+            AND (c.my_comment_status = 3 or c.my_comment_status = 2)
+
+        </where>
+        ORDER BY c.create_time DESC
+    </select>
+
+    <!--
+     批量查询用户昵称
+    -->
+    <select id="getUserNicknamesByIds" resultType="java.util.Map" parameterType="java.util.List">
+        SELECT
+        id,
+        username AS nickname
+        FROM user
+        WHERE id IN
+        <foreach item="userId" collection="userIds" separator="," open="(" close=")">
+            #{userId}
+        </foreach>
+    </select>
+
+    <!--
+     商家分页查询店铺评价列表
+    -->
+    <select id="getShopCommentList"
+            resultType="com.petlife.life.front.module.shop.module_comment.domain.vo.ShopCommentListVO">
+        SELECT
+        c.id,
+        c.order_item_id AS orderItemId,
+        c.product_id AS productId,
+        c.user_id AS userId,
+        c.user_nickname AS userNickname,
+        c.user_avatar AS userAvatar,
+        c.is_anonymous AS isAnonymous,
+        c.product_score AS productScore,
+        c.logistics_score AS logisticsScore,
+        c.service_score AS serviceScore,
+        c.content,
+        c.image_urls AS imageUrls,
+        c.video_url AS videoUrl,
+        c.append_content AS appendContent,
+        c.append_image_urls AS appendImageUrls,
+        c.append_video_url AS appendVideoUrl,
+        c.append_time AS appendTime,
+        c.like_count AS likeCount,
+        c.reply_count AS replyCount,
+        c.status,
+        c.create_time AS createTime
+        FROM t_shop_comment c
+        INNER JOIN t_shop_product p ON c.product_id = p.id
+        <where>
+            c.is_deleted = 0
+            AND p.shop_id = #{shopId}
+
+            <!-- 商品 ID 过滤 -->
+            <if test="shopCommentListForm.productId != null and shopCommentListForm.productId != ''">
+                AND c.product_id = #{shopCommentListForm.productId}
+            </if>
+
+            <!-- 评价类型筛选（好评/中评/差评） -->
+            <choose>
+                <when test="shopCommentListForm.score.value == 1">
+                    <!-- 好评（5 星） -->
+                    AND c.product_score = 5
+                </when>
+                <when test="shopCommentListForm.score.value == 2">
+                    <!-- 中评（3-4 星） -->
+                    AND c.product_score IN (3, 4)
+                </when>
+                <when test="shopCommentListForm.score.value == 3">
+                    <!-- 差评（1-2 星） -->
+                    AND c.product_score IN (1, 2)
+                </when>
+            </choose>
+
+            AND c.status = 1
+        </where>
+
+        <!-- 排序方式 -->
+        <choose>
+            <when test="shopCommentListForm.sortType == 1">
+                <!-- 按时间倒序（最新） -->
+                ORDER BY c.create_time DESC
+            </when>
+            <otherwise>
+                <!-- 默认综合排序：置顶优先 + 点赞数 + 回复数 + 时间倒序 -->
+                ORDER BY c.is_top DESC, c.like_count DESC, c.reply_count DESC, c.create_time DESC
+            </otherwise>
+
+        </choose>
+
+
+
+    </select>
+
+
+</mapper>

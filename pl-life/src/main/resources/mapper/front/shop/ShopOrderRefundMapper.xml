@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.life.front.module.shop.module_order.mapper.ShopOrderRefundMapper">
+
+
+    <!--
+      商户获取退款申请列表
+    -->
+    <select id="getRefundList"
+            resultType="com.petlife.life.front.module.shop.module_order.domain.vo.RefundApplyVO">
+        SELECT
+        r.id AS id,
+        r.order_id AS orderId,
+        r.order_sn AS orderSn,
+        r.refund_type AS refundType,
+        r.refund_status AS refundStatus,
+        r.refund_amount AS refundAmount,
+        r.reason AS reason,
+        r.images AS images,
+        r.shop_note AS shopNote,
+        r.create_time AS refundTime,
+        oi.product_name AS productName,
+        oi.product_pic AS productMainImage,
+        oi.spec_text AS specText
+        FROM t_shop_order_refund r
+        INNER JOIN t_shop_order o ON r.order_id = o.id AND o.is_deleted = 0
+        INNER JOIN t_shop_order_item oi ON r.order_item_id = oi.id AND oi.is_deleted = 0
+        INNER JOIN t_shop_product p ON oi.product_id = p.id AND p.is_deleted = 0
+        <where>
+            p.shop_id = #{shopId}
+            AND r.is_deleted = 0
+
+            <if test="listForm.orderSn != null and listForm.orderSn != ''">
+                AND r.order_sn LIKE CONCAT('%', #{listForm.orderSn}, '%')
+            </if>
+
+            <if test="listForm.refundType != null">
+                AND r.refund_type = #{listForm.refundType}
+            </if>
+
+            <if test="listForm.status != null">
+                AND r.status = #{listForm.status}
+            </if>
+
+            <if test="listForm.reason != null and listForm.reason != ''">
+                AND r.reason LIKE CONCAT('%', #{listForm.reason}, '%')
+            </if>
+        </where>
+        ORDER BY r.create_time DESC
+
+    </select>
+
+    <!--/
+      商户获取退款申请详情
+    -->
+    <select id="getRefundDetail" resultType="com.petlife.life.front.module.shop.module_order.domain.vo.RefundApplyVO"
+            parameterType="java.lang.String">
+        SELECT
+        r.id AS id,
+        r.order_id AS orderId,
+        r.order_sn AS orderSn,
+        r.refund_type AS refundType,
+        r.refund_status AS refundStatus,
+        r.refund_amount AS refundAmount,
+        r.reason AS reason,
+        r.images AS images,
+        r.shop_note AS shopNote,
+        r.create_time AS refundTime,
+        oi.product_name AS productName,
+        oi.product_pic AS productMainImage,
+        oi.spec_text AS specText
+        FROM t_shop_order_refund r
+        INNER JOIN t_shop_order o ON r.order_id = o.id AND o.is_deleted = 0
+        INNER JOIN t_shop_order_item oi ON r.order_item_id = oi.id AND oi.is_deleted = 0
+        INNER JOIN t_shop_product p ON oi.product_id = p.id AND p.is_deleted = 0
+        WHERE r.id = #{refundId}
+        AND r.is_deleted = 0
+    </select>
+</mapper>

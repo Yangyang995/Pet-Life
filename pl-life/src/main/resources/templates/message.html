@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>SpringBoot 3.x SSE测试</title>
+</head>
+<body>
+<div id="msgBox"></div>
+<script>
+    // 建立SSE连接
+    const sse = new EventSource('http://localhost:8085/api/sse/connect');
+    // 接收消息
+    sse.onmessage = (e) => {
+        document.getElementById('msgBox').innerHTML += `<p>${new Date().toLocaleString()}：${e.data}</p>`;
+    };
+    // 异常处理
+    sse.onerror = (e) => {
+        console.error("SSE异常：", e);
+        if (sse.readyState === EventSource.CLOSED) {
+            setTimeout(() => window.location.reload(), 3000); // 断线重连
+        }
+    };
+</script>
+</body>
+</html>

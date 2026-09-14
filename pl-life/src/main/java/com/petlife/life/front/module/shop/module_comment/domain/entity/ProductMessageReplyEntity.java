@@ -1,0 +1,72 @@
+package com.petlife.life.front.module.shop.module_comment.domain.entity;
+
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.petlife.life.front.module.shop.module_comment.enums.CommentStatusEnums;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+import lombok.experimental.Accessors;
+
+import java.time.LocalDateTime;
+
+/**
+ * <p>
+ * ProductMessageReplyEntity
+ * </p>
+ * 商品评论回复实体类
+ * @author han
+ * @Date 2026/3/26 15:52
+ */
+@Data
+@TableName("t_shop_product_message_reply")
+@Accessors(chain = true)
+public class ProductMessageReplyEntity {
+
+    @Schema(description = "评论回复 id")
+    @TableId(type = IdType.ASSIGN_ID)
+    private Long id;
+
+    @Schema(description = "评论 id")
+    private Long messageId;
+
+    @Schema(description = "父回复 id (0=直接回复评论)")
+    private Long parentId;
+
+    @Schema(description = "回复人 id")
+    private Long fromUid;
+
+    @Schema(description = "回复人昵称")
+    private String fromName;
+
+    @Schema(description = "回复人头像")
+    private String fromAvatar;
+
+    @Schema(description = "被回复人 id")
+    private Long toUid;
+
+    @Schema(description = "回复内容")
+    private String content;
+
+    @Schema(description = "回复点赞数")
+    private Long likeCount;
+
+    @Schema(description = "状态 (1-正常/2-隐藏/3-违规封禁)")
+    private CommentStatusEnums status;
+
+    @Schema(description = "创建时间")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime createTime;
+
+    @Schema(description = "更新时间")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime updateTime;
+
+    @Schema(description = "删除标志 (0-未删除/1-已删除)")
+    private Integer isDeleted;
+
+    @Schema(description = "删除时间")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime deletedTime;
+}

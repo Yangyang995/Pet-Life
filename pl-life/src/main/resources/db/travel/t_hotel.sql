@@ -1,0 +1,27 @@
+-- 酒店表
+CREATE TABLE IF NOT EXISTS t_hotel (
+    id              BIGINT          NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+    user_id         BIGINT          NULL COMMENT '用户ID（酒店管理员）',
+    pet_policy_id   BIGINT          NULL COMMENT '宠物政策ID',
+    name            VARCHAR(255)   NOT NULL COMMENT '酒店名称',
+    picture         VARCHAR(500)    NULL COMMENT '酒店图片',
+    is_pet_friendly TINYINT(1)      NULL DEFAULT 0 COMMENT '是否允许带宠物',
+    province        VARCHAR(100)    NULL COMMENT '省份',
+    city            VARCHAR(100)    NULL COMMENT '城市',
+    district        VARCHAR(100)    NULL COMMENT '区县',
+    address         VARCHAR(500)    NULL COMMENT '详细地址',
+    latitude        DECIMAL(10, 6)  NULL COMMENT '纬度',
+    longitude       DECIMAL(10, 6)  NULL COMMENT '经度',
+    star_level      TINYINT         NULL COMMENT '星级（1-5）',
+    phone           VARCHAR(50)     NULL COMMENT '联系电话',
+    rating          DECIMAL(3, 1)   NULL DEFAULT 0.0 COMMENT '评分',
+    status          TINYINT         NULL DEFAULT 1 COMMENT '状态：0-禁用，1-正常',
+    create_time     DATETIME        DEFAULT CURRENT_TIMESTAMP NULL COMMENT '创建时间',
+    update_time     DATETIME        NULL COMMENT '更新时间',
+    KEY idx_user_id (user_id),
+    KEY idx_pet_policy_id (pet_policy_id),
+    KEY idx_location (province, city, district),
+    KEY idx_star_level (star_level),
+    KEY idx_rating (rating),
+    KEY idx_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='酒店表';

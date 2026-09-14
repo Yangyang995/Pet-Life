@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.life.back.module.shop.mapper.ProductAuditMapper">
+
+    <!--
+       商品审核列表查询
+    -->
+    <select id="getProductAuditList"
+            resultType="com.petlife.life.back.module.shop.domain.vo.ProductAuditListVO">
+        SELECT
+        pa.id,
+        pa.product_id as productId,
+        pa.audit_result as auditResult,
+        pa.auditor_id as auditorId,
+        pa.auditor_name as auditorName,
+        pa.audit_reason as auditReason,
+        pa.audit_time as auditTime,
+        pa.shop_id as shopId,
+        pa.product_sn as productSn,
+        pa.title,
+        pa.sub_title as subTitle,
+        pa.brand_id as brandId,
+        pa.type_parent as typeParent,
+        pa.type_child as typeChild,
+        pa.current_price as currentPrice,
+        pa.market_price as marketPrice,
+        pa.cost_price as costPrice,
+        pa.stock,
+        pa.main_image as mainImage,
+        pa.images,
+        pa.video_url as videoUrl,
+        pa.detail,
+        pa.product_weight as productWeight,
+        pa.warranty_tip as warrantyTip,
+        pa.audit_type as auditType
+        FROM t_shop_product_audit pa
+        <where>
+        <if test="productAuditListForm.id != null">
+            AND pa.id = #{productAuditListForm.id}
+        </if>
+        <if test="productAuditListForm.productSn != null and productAuditListForm.productSn != ''">
+            AND pa.product_sn LIKE CONCAT('%', #{productAuditListForm.productSn}, '%')
+        </if>
+        <if test="productAuditListForm.title != null and productAuditListForm.title != ''">
+            AND pa.title LIKE CONCAT('%', #{productAuditListForm.title}, '%')
+        </if>
+        <if test="productAuditListForm.subTitle != null and productAuditListForm.subTitle != ''">
+            AND pa.sub_title LIKE CONCAT('%', #{productAuditListForm.subTitle}, '%')
+        </if>
+        <if test="productAuditListForm.detail != null and productAuditListForm.detail != ''">
+            AND pa.detail LIKE CONCAT('%', #{productAuditListForm.detail}, '%')
+        </if>
+        <if test="productAuditListForm.auditType != null">
+            AND pa.audit_type = #{productAuditListForm.auditType}
+        </if>
+            AND pa.is_deleted = 0
+        </where>
+        ORDER BY pa.create_time DESC
+    </select>
+</mapper>

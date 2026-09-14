@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petlife.life.front.module.shop.module_product.mapper.ShopCartMapper">
+
+
+    <!--
+    批量更新商品状态
+    -->
+    <update id="updateBatchByIds">
+        update t_shop_shopping_carts set
+        is_deleted = 1
+        where id in
+        <foreach collection="cartItemIds" item="cartItemId" open="(" separator="," close=")">
+            #{cartItemId}
+        </foreach>
+    </update>
+
+    <!--
+    获取购物车中符合条件的商品
+    -->
+    <select id="getCartItems"
+            resultType="com.petlife.life.front.module.shop.module_product.domain.entity.ShopCartEntity">
+        select id,user_id,product_id,shop_id,sku_id,spec_text,price,total_price,quantity,selected,status,create_time from t_shop_shopping_carts
+        where user_id = #{userId} and is_deleted = 0 and status = 1 and selected = 1 and id in
+        <foreach collection="cartIds" item="cartId" open="(" separator="," close=")">
+            #{cartId}
+        </foreach>
+    </select>
+
+
+
+
+</mapper>
