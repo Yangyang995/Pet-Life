@@ -7,8 +7,8 @@ spring:
     type: com.alibaba.druid.pool.DruidDataSource
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://39.105.134.176:3306/Pet-Life?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&rewriteBatchedStatements=true
-    username: lhy123456
-    password: 123456
+    username: lxxxxx456
+    password: 1xxxxx
 ---
 spring:
   data:
@@ -54,13 +54,13 @@ spring:
 
 minio:
   endpoint: http://39.105.134.176:19000
-  access-key: minio
-  secret-key: DbPXSXiGx2nfRxEA
+  access-key: xxxxx
+  secret-key: xxxxxxxxxxxx
   bucket-name: pet-life
 
 ---
 jwt:
-  secret: 2V8ZxQ3L9Bn6Kp1Mm4Rf7Tj0Wg5Hd8Sa2Fb4Ee7Gi9Jl2Nn5Qr8Uv1Xy4Cw7A # 密钥
+  secret: 2V8ZxQ3L9Bxxxxxxxxxxxxxxxxxxxxx9Jl2Nn5Qr8Uv1Xy4Cw7A # 密钥
   expiration: 2700000 # 过期时间，单位毫秒 45分钟
 
 ---
@@ -83,7 +83,7 @@ xxl:
   job:
     admin:
       addresses: http://localhost:8080/xxl-job-admin  # XXL-Job调度中心地址
-    accessToken: default_token  # 调度中心通讯令牌
+    accessToken: dexxxxxxxxxen  # 调度中心通讯令牌
     executor:
       appname: ${spring.application.name}  # 执行器AppName
       address:  # 执行器地址，为空则自动获取
@@ -130,8 +130,8 @@ spring:
     host: 39.105.134.176
     port: 5672
     virtual-host: /pet
-    username: pet
-    password: 123456
+    username: xxx
+    password: 12xxxx
     # 发送者重连
     connection-timeout: 200ms # 设置MQ的连接超时时间
     template:
@@ -160,20 +160,20 @@ spring:
 langchain4j:
   open-ai:
     chat-model:
-      api-key: sk-90949cf44a9f4e5a9341ea462fb856a4
+      api-key: sk-90xxxxxxxxxxxxxxxxxxxxxxxxxb856a4
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
       model-name: qwen-plus
       log-requests: true    # 日志
       log-responses: true   # 日志
     # 流式输出
     streaming-chat-model:
-      api-key: sk-90949cf44a9f4e5a9341ea462fb856a4
+      api-key: sk-9094xxxxxxxxxxxxxxxxxxxxx62fb856a4
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
       model-name: qwen-plus
       log-requests: true    # 日志
       log-responses: true   # 日志
     embedding-model:
-      api-key: sk-90949cf44a9f4e5a9341ea462fb856a4
+      api-key: sk-90949xxxxxxxxxxxxxxxxxxx56a4
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
       model-name: text-embedding-v3
       log-requests: true    # 日志
